@@ -1,0 +1,106 @@
+cmake_minimum_required(VERSION 3.16)
+# Read the version from src/version.hpp so the CLAP descriptor, LV2 metadata
+# and generated bundles always agree.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp" _ccs_version_line
+     REGEX "kVersion[ \t]*=[ \t]*\"")
+string(REGEX MATCH "([0-9]+)\\.([0-9]+)\\.([0-9]+)" _ccs_version
+       "${_ccs_version_line}")
+if(NOT _ccs_version)
+  message(FATAL_ERROR "could not read the version from src/version.hpp")
+endif()
+project(creative_channel VERSION ${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}
+        LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+include(GNUInstallDirs)
+
+set(HEARTH_DSP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/hearth-dsp"
+    CACHE PATH "Path to the hearth-dsp checkout")
+if(NOT EXISTS "${HEARTH_DSP_DIR}/include/hdsp/hdsp.hpp")
+  message(FATAL_ERROR "hearth-dsp not found at ${HEARTH_DSP_DIR}")
+endif()
+
+set(CLAP_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/clap"
+    CACHE PATH "Directory where CLAP bundles are installed")
+set(LV2_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/lv2"
+    CACHE PATH "Directory where the LV2 bundle is installed")
+set(CLAP_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include"
+    CACHE PATH "Directory containing the CLAP headers")
+
+enable_testing()
+
+# Shared include set for the header-only DSP, parameter table and model pool.
+add_library(ccs_sources INTERFACE)
+target_include_directories(ccs_sources INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${HEARTH_DSP_DIR}/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/third_party/suite-pool/eq")
+
+find_package(Threads REQUIRED)
+
+# ----------------------------------------------------------------- CLAP ----
+add_library(creative_channel MODULE src/clap/creative_channel_clap.cpp)
+target_link_libraries(creative_channel PRIVATE ccs_sources Threads::Threads)
+target_include_directories(creative_channel PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${CLAP_INCLUDE_DIR}")
+set_target_properties(creative_channel PROPERTIES
+  PREFIX ""
+  OUTPUT_NAME "CreativeChannelSuite"
+  SUFFIX ".clap"
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN YES)
+
+add_executable(ccs_peer_test test/peer_test.cpp)
+target_include_directories(ccs_peer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME ccs_peer COMMAND ccs_peer_test)
+
+find_package(PkgConfig REQUIRED)
+if(NOT APPLE)
+  pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
+endif()
+
+# ------------------------------------------------------------------ LV2 ----
+add_library(creative_channel_lv2 MODULE src/creative_channel_lv2.cpp)
+target_link_libraries(creative_channel_lv2 PRIVATE ccs_sources PkgConfig::LV2)
+set_target_properties(creative_channel_lv2 PROPERTIES
+  PREFIX ""
+  OUTPUT_NAME "creative_channel"
+  SUFFIX ".so"
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN YES)
+
+# ------------------------------------------------------------ TTL output ---
+add_executable(ccs_ttl_gen tools/gen_ttl.cpp)
+target_link_libraries(ccs_ttl_gen PRIVATE ccs_sources)
+add_test(NAME ccs_ttl
+  COMMAND ccs_ttl_gen --check --root "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# ---------------------------------------------------------------- tests ----
+add_executable(ccs_dsp_test test/test_dsp.cpp)
+target_link_libraries(ccs_dsp_test PRIVATE ccs_sources)
+target_compile_options(ccs_dsp_test PRIVATE -O2 -Wall -Wextra)
+add_test(NAME ccs_dsp COMMAND ccs_dsp_test)
+
+add_executable(ccs_clap_host_test test/clap_host_test.cpp)
+target_include_directories(ccs_clap_host_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${CLAP_INCLUDE_DIR}")
+target_link_libraries(ccs_clap_host_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
+target_compile_features(ccs_clap_host_test PRIVATE cxx_std_17)
+add_dependencies(ccs_clap_host_test creative_channel)
+add_test(NAME ccs_clap_host
+  COMMAND ccs_clap_host_test $<TARGET_FILE:creative_channel>)
+
+# --------------------------------------------------------------- install ---
+install(TARGETS creative_channel DESTINATION "${CLAP_DIR}")
+install(TARGETS creative_channel_lv2 DESTINATION "${LV2_DIR}/creative-channel.lv2")
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/lv2/manifest.ttl"
+  "${CMAKE_CURRENT_SOURCE_DIR}/lv2/creative_channel.ttl"
+  DESTINATION "${LV2_DIR}/creative-channel.lv2")
