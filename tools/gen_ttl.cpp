@@ -122,7 +122,6 @@ std::string buildPluginTtl() {
   out << "@prefix pg:   <http://lv2plug.in/ns/ext/port-groups#> .\n";
   out << "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n";
   out << "@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .\n";
-  out << "@prefix state: <http://lv2plug.in/ns/ext/state#> .\n";
   out << "@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n\n";
   out << "<" << kUri << ">\n";
   out << "    a lv2:Plugin , lv2:CompressorPlugin , lv2:EQPlugin ;\n";
@@ -142,7 +141,6 @@ std::string buildPluginTtl() {
   out << "    rdfs:seeAlso <manifest.ttl> ;\n";
   out << "    ui:ui <" << kUri << "#ui> ;\n";
   out << "    lv2:optionalFeature lv2:hardRTCapable ;\n";
-  out << "    lv2:extensionData state:interface ;\n";
   out << "    lv2:port\n";
 
   std::vector<std::string> ports;

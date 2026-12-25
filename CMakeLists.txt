@@ -105,6 +105,14 @@ target_link_libraries(ccs_dsp_test PRIVATE ccs_sources)
 target_compile_options(ccs_dsp_test PRIVATE -O2 -Wall -Wextra)
 add_test(NAME ccs_dsp COMMAND ccs_dsp_test)
 
+add_executable(ccs_lv2_host_test test/lv2_host_test.cpp)
+target_include_directories(ccs_lv2_host_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(ccs_lv2_host_test PRIVATE PkgConfig::LV2 PkgConfig::X11 ${CMAKE_DL_LIBS})
+target_compile_features(ccs_lv2_host_test PRIVATE cxx_std_17)
+add_dependencies(ccs_lv2_host_test creative_channel_lv2 creative_channel_ui)
+add_test(NAME ccs_lv2_host
+  COMMAND ccs_lv2_host_test $<TARGET_FILE_DIR:creative_channel_lv2>)
+
 add_executable(ccs_panel_test test/test_panel.cpp)
 target_link_libraries(ccs_panel_test PRIVATE ccs_panel)
 target_compile_options(ccs_panel_test PRIVATE -O2 -Wall -Wextra)

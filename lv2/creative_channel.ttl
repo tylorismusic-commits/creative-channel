@@ -7,7 +7,6 @@
 @prefix pg:   <http://lv2plug.in/ns/ext/port-groups#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
-@prefix state: <http://lv2plug.in/ns/ext/state#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 <https://github.com/tylorismusic-commits/creative-channel>
@@ -28,7 +27,6 @@
     rdfs:seeAlso <manifest.ttl> ;
     ui:ui <https://github.com/tylorismusic-commits/creative-channel#ui> ;
     lv2:optionalFeature lv2:hardRTCapable ;
-    lv2:extensionData state:interface ;
     lv2:port
     [
         a lv2:AudioPort , lv2:InputPort ;

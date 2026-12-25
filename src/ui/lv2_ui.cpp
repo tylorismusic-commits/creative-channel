@@ -41,10 +41,10 @@ struct Ui {
   int height = 0;
   double scale = 1.0;
   cairo_surface_t* windowSurface = nullptr;
+  cairo_t* wcr = nullptr;
   cairo_surface_t* backing = nullptr;
   cairo_t* cr = nullptr;
   cairo_format_t format = CAIRO_FORMAT_ARGB32;
-  cairo_font_face_t* unused = nullptr;
 
   ccs::Shared shared;
   ccs::ui::Panel panel;
@@ -70,9 +70,14 @@ struct Ui {
     panel.draw(cr, shared, state);
     cairo_restore(cr);
     cairo_surface_flush(backing);
-    cairo_set_source_surface(cr, backing, 0, 0);
-    cairo_paint(cr);
-    cairo_surface_flush(backing);
+    // Blit through the window-surface context: painting the backing surface
+    // onto its own context never reaches the X11 window (black UI).
+    if (wcr) {
+      cairo_set_operator(wcr, CAIRO_OPERATOR_SOURCE);
+      cairo_set_source_surface(wcr, backing, 0, 0);
+      cairo_paint(wcr);
+      cairo_surface_flush(windowSurface);
+    }
     XFlush(dpy);
   }
 
@@ -235,6 +240,7 @@ LV2UI_Handle uiInstantiate(const LV2UI_Descriptor*, const char*,
                                                    : CAIRO_FORMAT_RGB24;
   ui->windowSurface = cairo_xlib_surface_create(
       ui->dpy, ui->win, DefaultVisual(ui->dpy, screen), ui->width, ui->height);
+  ui->wcr = cairo_create(ui->windowSurface);
   ui->rebuild();
   ui->panel.loadFont(bundlePath ? bundlePath : ".");
   for (uint32_t p = 0; p < ccs::P_COUNT; ++p) {
@@ -251,6 +257,7 @@ LV2UI_Handle uiInstantiate(const LV2UI_Descriptor*, const char*,
 
 void uiCleanup(LV2UI_Handle handle) {
   auto* ui = static_cast<Ui*>(handle);
+  if (ui->wcr) cairo_destroy(ui->wcr);
   if (ui->cr) cairo_destroy(ui->cr);
   if (ui->backing) cairo_surface_destroy(ui->backing);
   if (ui->windowSurface) cairo_surface_destroy(ui->windowSurface);

@@ -33,6 +33,7 @@
 #include "dsp/engine.hpp"
 #include "params.hpp"
 #include "peer.hpp"
+#include "host_track.hpp"
 #include "state.hpp"
 #include "ui/geometry.hpp"
 #include "ui/panel.hpp"
@@ -172,6 +173,7 @@ private:
     cairo_surface_t* windowSurface = cairo_xlib_surface_create(
         dpy, win, wa.visual, static_cast<int>(cur.width),
         static_cast<int>(cur.height));
+    cairo_t* wcr = cairo_create(windowSurface);
     const cairo_format_t fmt =
         wa.depth == 32 ? CAIRO_FORMAT_ARGB32 : CAIRO_FORMAT_RGB24;
     cairo_surface_t* backing = nullptr;
@@ -294,14 +296,19 @@ private:
         panel_.draw(cr, shared_, state_);
         cairo_restore(cr);
         cairo_surface_flush(backing);
-        cairo_set_source_surface(cr, backing, 0, 0);
-        cairo_paint(cr);
-        cairo_surface_flush(backing);
+        // Blit the finished backing image to the X11 window through its own
+        // context; drawing it back into the backing context would paint
+        // nothing on screen.
+        cairo_set_operator(wcr, CAIRO_OPERATOR_SOURCE);
+        cairo_set_source_surface(wcr, backing, 0, 0);
+        cairo_paint(wcr);
+        cairo_surface_flush(windowSurface);
         XFlush(dpy);
       }
       pollfd pfd{ConnectionNumber(dpy), POLLIN, 0};
       poll(&pfd, 1, 12);
     }
+    cairo_destroy(wcr);
     cairo_destroy(cr);
     cairo_surface_destroy(backing);
     cairo_surface_destroy(windowSurface);
@@ -331,6 +338,7 @@ struct Plugin {
   Plugin() : editor(shared) {}
   clap_plugin_t plugin{};
   const clap_host_t* host = nullptr;
+  suite::HostTrackIdentity hostTrack;
   Shared shared;
   Engine engine;
   double sampleRate = 48000.0;
@@ -727,7 +735,11 @@ void openFloatingEditor(Plugin* s) {
 
 // --- Plugin lifecycle -------------------------------------------------------
 
-bool pluginInit(const clap_plugin_t*) { return true; }
+bool pluginInit(const clap_plugin_t* p) {
+  Plugin* s = self(p);
+  if (s) s->hostTrack = suite::queryHostTrack(s->host);
+  return true;
+}
 
 void pluginDestroy(const clap_plugin_t* p) { delete self(p); }
 
@@ -739,11 +751,13 @@ bool pluginActivate(const clap_plugin_t* p, double sampleRate, uint32_t,
                     static_cast<float>(s->shared.get(P_OVERSAMPLE)));
   s->engine.setControls(s->shared);
   s->active.store(true, std::memory_order_relaxed);
+  s->hostTrack = suite::queryHostTrack(s->host);
 
   if (!s->peerRegistered &&
       s->peer.registerSlot(static_cast<uint32_t>(s->shared.get(P_BUS) + 0.5),
                            kPluginName, kPeerPrefix) >= 0) {
     s->peerRegistered = true;
+    s->peer.setTrackIdentity(s->hostTrack.name, s->hostTrack.key);
   }
   if (!s->peerRun.exchange(true)) {
     s->peerThread = std::thread([s] {
