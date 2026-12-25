@@ -58,6 +58,16 @@ This installs `~/.clap/CreativeChannelSuite.clap` and
 
 ## Editor and REAPER mixer strip
 
+![Creative Channel Suite editor](docs/creative-channel.png)
+
+![Creative Channel Suite with Massive Passive, Focus compressor and AC-1](docs/creative-channel-massive-focus.png)
+
+![Colour picker sheet](docs/creative-channel-picker.png)
+
+![REAPER embedded mixer strip at narrow width](docs/creative-channel-mcp-list.png)
+
+![REAPER embedded mixer strip in grid mode](docs/creative-channel-mcp-grid.png)
+
 The 760x1180 editor opens fit-to-screen on 1080p.  Three picker pills
 (**COLOUR**, **COMP**, **EQ**) open a model sheet; picking a model swaps that
 bay's panels (knobs, stepped pills and toggles) and crossfades the sound.  Knobs
