@@ -7,7 +7,7 @@ test run.
 
 | Directory | Source repo | Commit | Files |
 |---|---|---|---|
-| `eq/` | `tylorismusic-commits/eq-suite` | `73d4b77921efd61ca562882c2562cdfbad0fd9ab` | `src/dsp/**` and `src/params.hpp` → `eq/` |
+| `eq/` | `tylorismusic-commits/eq-suite` | `73d4b77921efd61ca562882c2562cdfbad0fd9ab` | `src/dsp/**`, `src/params.hpp`, `src/value_text.hpp` → `eq/` |
 | `comp/` | `tylorismusic-commits/comp-suite` | `14c04e2da83971a55ecd6094e525c8101f58db0b` | `src/dsp/*.hpp` → `comp/` |
 | `focus/` | `tylorismusic-commits/suite-control` | `064798ae9b4df479b174160c96817ea350c281f7` | `channel-focus/src/dsp/{controls,comp_vca,comp_fet,deesser,gate}.hpp` → `focus/` |
 | `patina/` | `tylorismusic-commits/patina` | `27fe8e3a0bb91871288db7baec5104c4c9fe71d0` | `src/dsp/{controls,saturation}.hpp` → `patina/dsp/` |

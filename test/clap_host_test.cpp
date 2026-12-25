@@ -1,7 +1,9 @@
 // Creative Channel Suite — minimal CLAP host smoke test
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <clap/all.h>
+#include <X11/Xlib.h>
 #include <dlfcn.h>
+#include <unistd.h>
 
 #include <cmath>
 #include <cstdio>
@@ -9,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "clap/reaper_embed.hpp"
 #include "params.hpp"
 #include "peer.hpp"
 #include <chrono>
@@ -59,6 +62,22 @@ const clap_host_t kHost = [] {
   };
   return h;
 }();
+
+struct FakeBitmap : reaper::IBitmap {
+  int w = 0, h = 0;
+  std::vector<unsigned int> pixels;
+  FakeBitmap(int width, int height)
+      : w(width), h(height), pixels(static_cast<size_t>(w) * h, 0u) {}
+  unsigned int* getBits() override { return pixels.data(); }
+  int getWidth() override { return w; }
+  int getHeight() override { return h; }
+  int getRowSpan() override { return w; }
+  bool resize(int nw, int nh) override {
+    w = nw; h = nh;
+    pixels.assign(static_cast<size_t>(w) * h, 0u);
+    return true;
+  }
+};
 
 constexpr uint32_t kMaxEvents = 4096;
 struct EventList {
@@ -233,6 +252,71 @@ int main(int argc, char** argv) {
     }
   }
 
+
+  // --- REAPER embedded MCP/TCP strip ------------------------------------
+  const auto* embed = static_cast<const reaper::EmbedUI*>(
+      plugin->get_extension(plugin, reaper::kExtensionId));
+  if (check(embed != nullptr, "REAPER embedded UI extension")) {
+    check(embed->inline_editor(plugin, reaper::WM_IS_SUPPORTED, nullptr,
+                               nullptr) == 1,
+          "embedded UI supported");
+    reaper::SizeHints hints{};
+    hints.flags = 2;  // MCP
+    check(embed->inline_editor(plugin, reaper::WM_GETMINMAXINFO, nullptr,
+                               &hints) == 1,
+          "embedded UI size hints");
+    check(hints.preferred_aspect > 0 && hints.min_width <= 72 &&
+              hints.min_height <= 64,
+          "embedded hints request a tall strip without conflicting minimums");
+    // Narrow mixer column paints.
+    FakeBitmap narrow(92, 560);
+    reaper::DrawInfo draw{};
+    draw.context = 2;
+    draw.dpi = 256;
+    draw.width = narrow.w;
+    draw.height = narrow.h;
+    check(embed->inline_editor(plugin, reaper::WM_PAINT, &narrow, &draw) == 1,
+          "narrow embedded strip paints");
+    unsigned long long sum = 0;
+    for (unsigned int v : narrow.pixels) sum += v;
+    check(sum != 0, "narrow embedded strip has content");
+
+    // Wider grid mode paints too.
+    FakeBitmap grid(220, 700);
+    draw.width = grid.w;
+    draw.height = grid.h;
+    check(embed->inline_editor(plugin, reaper::WM_PAINT, &grid, &draw) == 1,
+          "grid embedded strip paints");
+
+    // In the wider grid, drag the input knob upward and check it changes.
+    double before = 0.0, after = 0.0;
+    params->get_value(plugin, ccs::P_INPUT, &before);
+    draw.width = grid.w;
+    draw.height = grid.h;
+    // INPUT is the first knob after the INPUT/COLOUR picker + toggle rows.
+    draw.mouse_x = 40;
+    draw.mouse_y = 122;
+    embed->inline_editor(plugin, reaper::WM_LBUTTONDOWN, nullptr, &draw);
+    draw.mouse_y = 82;
+    embed->inline_editor(plugin, reaper::WM_MOUSEMOVE, nullptr, &draw);
+    embed->inline_editor(plugin, reaper::WM_LBUTTONUP, nullptr, &draw);
+    params->get_value(plugin, ccs::P_INPUT, &after);
+    check(std::fabs(after - before) > 0.005, "grid drag changes a control");
+
+    // Right-click on the COLOUR picker pill cycles the model backwards, and
+    // the strip keeps painting with the new bay controls.
+    double colourBefore = 0.0, colourAfter = 0.0;
+    params->get_value(plugin, ccs::P_COLOR_MODEL, &colourBefore);
+    draw.mouse_x = 100;
+    draw.mouse_y = 62;
+    embed->inline_editor(plugin, reaper::WM_RBUTTONDOWN, nullptr, &draw);
+    embed->inline_editor(plugin, reaper::WM_RBUTTONUP, nullptr, &draw);
+    params->get_value(plugin, ccs::P_COLOR_MODEL, &colourAfter);
+    check(colourAfter != colourBefore, "picker pill cycles the colour model");
+    check(embed->inline_editor(plugin, reaper::WM_PAINT, &grid, &draw) == 1,
+          "embedded strip repaints after picker change");
+  }
+
   // Picker change → param rescan requested on the main thread.
   const int rescansBefore = gRescans;
   pushParam(ev, ccs::P_EQ_TYPE, 1.0);
@@ -281,6 +365,44 @@ int main(int argc, char** argv) {
   plugin->deactivate(plugin);
   check(plugin->activate(plugin, 48000.0, 1, 512), "reactivate");
   check(latency->get(plugin) == 0, "latency 0 after restart in Off mode");
+
+
+  // Editor: when a display is available (xvfb-run sets DISPLAY), open the
+  // X11 GUI into a parent window and tear it down.
+  if (const char* guiOn = std::getenv("CCS_TEST_WITH_GUI");
+      guiOn && guiOn[0] == '1') {
+    const auto* gui = static_cast<const clap_plugin_gui_t*>(
+        plugin->get_extension(plugin, CLAP_EXT_GUI));
+    if (check(gui != nullptr, "gui extension")) {
+      check(gui->is_api_supported(plugin, CLAP_WINDOW_API_X11, false),
+            "X11 editor supported");
+      uint32_t gw = 0, gh = 0;
+      check(gui->get_size(plugin, &gw, &gh), "gui get_size");
+      std::printf("gui size: %ux%u\n", gw, gh);
+      Display* dpy = XOpenDisplay(nullptr);
+      if (dpy) {
+        const Window win = XCreateSimpleWindow(
+            dpy, DefaultRootWindow(dpy), 0, 0, 400, 300, 0, 0, 0);
+        XMapWindow(dpy, win);
+        XFlush(dpy);
+        clap_window_t cw{};
+        cw.api = CLAP_WINDOW_API_X11;
+        cw.x11 = win;
+        if (check(gui->create(plugin, CLAP_WINDOW_API_X11, false),
+                  "gui create")) {
+          check(gui->set_parent(plugin, &cw), "gui set_parent");
+          gui->show(plugin);
+          XFlush(dpy);
+          usleep(250000);
+          gui->hide(plugin);
+          gui->destroy(plugin);
+          std::printf("gui: opened\n");
+        }
+        XDestroyWindow(dpy, win);
+        XCloseDisplay(dpy);
+      }
+    }
+  }
 
   plugin->deactivate(plugin);
   plugin->destroy(plugin);

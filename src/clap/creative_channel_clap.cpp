@@ -7,21 +7,35 @@
 
 #include <clap/all.h>
 
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
+#include <cairo-xlib.h>
+#include <dlfcn.h>
+#include <poll.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <functional>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "clap/embedded_ui.hpp"
+#include "clap/reaper_embed.hpp"
 #include "dsp/engine.hpp"
 #include "params.hpp"
 #include "peer.hpp"
 #include "state.hpp"
+#include "ui/geometry.hpp"
+#include "ui/panel.hpp"
 #include "value_text.hpp"
 #include "version.hpp"
 
@@ -32,7 +46,289 @@ constexpr const char* kPluginId = "com.tylorismusic.creativechannel";
 constexpr const char* kPluginName = "Creative Channel Suite";
 constexpr const char* kVendor = "tylorismusic";
 
+using ui::clampScale;
+using ui::fitScaleForScreen;
+using ui::Panel;
+using ui::PanelState;
+using ui::UiSize;
+using ui::sizeForScale;
+
+std::string bundleResourceDir() {
+  Dl_info info{};
+  if (dladdr(reinterpret_cast<void*>(&bundleResourceDir), &info) &&
+      info.dli_fname) {
+    std::string path = info.dli_fname;
+    const size_t slash = path.rfind('/');
+    if (slash != std::string::npos) {
+      path = path.substr(0, slash);
+    }
+    return path + "/CreativeChannelSuite.resources";
+  }
+  return "CreativeChannelSuite.resources";
+}
+
+// ---------------------------------------------------------------------------
+// X11 editor.  Owns the window and the Cairo surface and runs on its own
+// thread so host audio/main threads never block on drawing.  All Xlib calls
+// stay on this thread (no XInitThreads after the host has used Xlib).
+// ---------------------------------------------------------------------------
+class Editor {
+public:
+  explicit Editor(Shared& shared) : shared_(shared) {}
+
+  std::function<void()> requestFlush;
+  void setResourceDir(std::string dir) { resourceDir_ = std::move(dir); }
+
+  double scale() const { return scale_.load(std::memory_order_relaxed); }
+  UiSize size() const { return sizeForScale(scale()); }
+
+  void resize(double sc) {
+    scale_.store(clampScale(sc), std::memory_order_relaxed);
+    userScaled_ = true;
+    resizePending_.store(true, std::memory_order_relaxed);
+  }
+
+  bool open(void* parent) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (thread_.joinable()) {
+      if (open_.load(std::memory_order_relaxed)) return true;
+      lock.unlock();
+      thread_.join();
+      lock.lock();
+    }
+    parentWindow_ = parent
+                        ? static_cast<unsigned long>(
+                              reinterpret_cast<uintptr_t>(parent))
+                        : 0;
+    open_.store(false, std::memory_order_relaxed);
+    quitting_ = false;
+    openFailed_ = false;
+    thread_ = std::thread([this] { run(); });
+    cv_.wait_for(lock, std::chrono::seconds(3),
+                 [this] { return open_.load() || openFailed_; });
+    return open_.load();
+  }
+
+  void close() {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      quitting_ = true;
+    }
+    if (thread_.joinable()) thread_.join();
+    std::lock_guard<std::mutex> lock(mutex_);
+    open_.store(false, std::memory_order_relaxed);
+  }
+
+  ~Editor() { close(); }
+
+private:
+  void flushHost() {
+    if (requestFlush) requestFlush();
+  }
+
+  void run() {
+    Display* dpy = XOpenDisplay(nullptr);
+    if (!dpy) {
+      openFailed_ = true;
+      cv_.notify_all();
+      return;
+    }
+    if (!loadedFont_) {
+      panel_.loadFont(resourceDir_);
+      loadedFont_ = true;
+    }
+    if (!userScaled_) {
+      scale_.store(fitScaleForScreen(DisplayWidth(dpy, DefaultScreen(dpy)),
+                                     DisplayHeight(dpy, DefaultScreen(dpy))),
+                   std::memory_order_relaxed);
+    }
+    UiSize cur = size();
+    const Window parent =
+        parentWindow_ ? parentWindow_ : RootWindow(dpy, DefaultScreen(dpy));
+    XSetWindowAttributes attrs{};
+    attrs.event_mask = ExposureMask | StructureNotifyMask | ButtonPressMask |
+                       ButtonReleaseMask | PointerMotionMask |
+                       Button1MotionMask | ButtonMotionMask | KeyPressMask;
+    const Window win = XCreateWindow(dpy, parent, 0, 0,
+                                     static_cast<unsigned>(cur.width),
+                                     static_cast<unsigned>(cur.height), 0,
+                                     CopyFromParent, InputOutput, CopyFromParent,
+                                     CWEventMask, &attrs);
+    XSizeHints hints{};
+    hints.flags = PAspect;
+    hints.min_aspect.x = static_cast<int>(ui::kBaseWidth);
+    hints.min_aspect.y = static_cast<int>(ui::kBaseHeight);
+    hints.max_aspect.x = static_cast<int>(ui::kBaseWidth);
+    hints.max_aspect.y = static_cast<int>(ui::kBaseHeight);
+    XSetWMNormalHints(dpy, win, &hints);
+    XStoreName(dpy, win, kPluginName);
+    Atom wmDelete = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(dpy, win, &wmDelete, 1);
+    XMapRaised(dpy, win);
+    XFlush(dpy);
+
+    XWindowAttributes wa{};
+    XGetWindowAttributes(dpy, win, &wa);
+    cairo_surface_t* windowSurface = cairo_xlib_surface_create(
+        dpy, win, wa.visual, static_cast<int>(cur.width),
+        static_cast<int>(cur.height));
+    const cairo_format_t fmt =
+        wa.depth == 32 ? CAIRO_FORMAT_ARGB32 : CAIRO_FORMAT_RGB24;
+    cairo_surface_t* backing = nullptr;
+    cairo_t* cr = nullptr;
+    double sc = scale();
+    auto rebuild = [&]() {
+      if (cr) { cairo_destroy(cr); cr = nullptr; }
+      if (backing) { cairo_surface_destroy(backing); backing = nullptr; }
+      backing = cairo_image_surface_create(fmt, static_cast<int>(cur.width),
+                                           static_cast<int>(cur.height));
+      cr = cairo_create(backing);
+    };
+    rebuild();
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      open_.store(true, std::memory_order_relaxed);
+      cv_.notify_all();
+    }
+    bool dirty = true;
+    auto lastDraw = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
+
+    while (true) {
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (quitting_) break;
+      }
+      if (resizePending_.exchange(false, std::memory_order_relaxed)) {
+        const double want = scale();
+        if (std::fabs(want - sc) > 1e-6) {
+          sc = want;
+          cur = sizeForScale(sc);
+          XResizeWindow(dpy, win, static_cast<unsigned>(cur.width),
+                        static_cast<unsigned>(cur.height));
+          cairo_xlib_surface_set_size(windowSurface,
+                                      static_cast<int>(cur.width),
+                                      static_cast<int>(cur.height));
+          rebuild();
+          dirty = true;
+        }
+      }
+      while (XPending(dpy) > 0) {
+        XEvent ev{};
+        XNextEvent(dpy, &ev);
+        switch (ev.type) {
+          case Expose:
+            dirty = true;
+            break;
+          case ConfigureNotify: {
+            const UiSize ns{static_cast<double>(ev.xconfigure.width),
+                            static_cast<double>(ev.xconfigure.height)};
+            if (ns.width != cur.width || ns.height != cur.height) {
+              cur = ns;
+              cairo_xlib_surface_set_size(windowSurface,
+                                          static_cast<int>(cur.width),
+                                          static_cast<int>(cur.height));
+              rebuild();
+              sc = std::max(ui::kMinScale,
+                            std::min(ui::kMaxScale, cur.width / ui::kBaseWidth));
+              dirty = true;
+            }
+            break;
+          }
+          case ButtonPress: {
+            const double lx = ev.xbutton.x / sc;
+            const double ly = ev.xbutton.y / sc;
+            if (panel_.mouseDown(shared_, state_, lx, ly,
+                                 ev.xbutton.button == 3 ? 3 : 1)) {
+              dirty = true;
+              flushHost();
+            }
+            break;
+          }
+          case ButtonRelease:
+            if (panel_.mouseUp(state_)) {
+              dirty = true;
+              flushHost();
+            }
+            break;
+          case MotionNotify: {
+            const double lx = ev.xmotion.x / sc;
+            const double ly = ev.xmotion.y / sc;
+            if (panel_.mouseMove(shared_, state_, lx, ly)) {
+              dirty = true;
+              flushHost();
+            }
+            break;
+          }
+          case KeyPress: {
+            char buf[8] = {};
+            KeySym ks = 0;
+            const int n = XLookupString(&ev.xkey, buf, sizeof(buf) - 1, &ks,
+                                        nullptr);
+            int cp = 0;
+            if (ks == XK_BackSpace) cp = 8;
+            else if (ks == XK_Return || ks == XK_KP_Enter) cp = 13;
+            else if (ks == XK_Escape) cp = 27;
+            else if (n > 0) cp = static_cast<unsigned char>(buf[0]);
+            if (cp && panel_.key(shared_, state_, cp)) {
+              dirty = true;
+              flushHost();
+            }
+            break;
+          }
+          case ClientMessage:
+            if (static_cast<Atom>(ev.xclient.data.l[0]) == wmDelete) {
+              std::lock_guard<std::mutex> lock(mutex_);
+              quitting_ = true;
+            }
+            break;
+          default:
+            break;
+        }
+      }
+      const auto now = std::chrono::steady_clock::now();
+      if (dirty || now - lastDraw > std::chrono::milliseconds(40)) {
+        lastDraw = now;
+        dirty = false;
+        cairo_save(cr);
+        cairo_scale(cr, sc, sc);
+        panel_.draw(cr, shared_, state_);
+        cairo_restore(cr);
+        cairo_surface_flush(backing);
+        cairo_set_source_surface(cr, backing, 0, 0);
+        cairo_paint(cr);
+        cairo_surface_flush(backing);
+        XFlush(dpy);
+      }
+      pollfd pfd{ConnectionNumber(dpy), POLLIN, 0};
+      poll(&pfd, 1, 12);
+    }
+    cairo_destroy(cr);
+    cairo_surface_destroy(backing);
+    cairo_surface_destroy(windowSurface);
+    XDestroyWindow(dpy, win);
+    XCloseDisplay(dpy);
+    open_.store(false, std::memory_order_relaxed);
+  }
+
+  Shared& shared_;
+  std::string resourceDir_;
+  Panel panel_;
+  PanelState state_;
+  std::atomic<double> scale_{1.0};
+  std::atomic<bool> open_{false};
+  std::atomic<bool> resizePending_{false};
+  bool userScaled_ = false;
+  bool loadedFont_ = false;
+  std::thread thread_;
+  std::mutex mutex_;
+  std::condition_variable cv_;
+  bool quitting_ = false;
+  bool openFailed_ = false;
+  unsigned long parentWindow_ = 0;
+};
+
 struct Plugin {
+  Plugin() : editor(shared) {}
   clap_plugin_t plugin{};
   const clap_host_t* host = nullptr;
   Shared shared;
@@ -55,6 +351,9 @@ struct Plugin {
   bool peerRegistered = false;
   std::thread peerThread;
   std::atomic<bool> peerRun{false};
+  Editor editor;
+  EmbeddedPanel embedded;
+  std::atomic<bool> openUiQueued{false};
 };
 
 const char* const kFeatures[] = {CLAP_PLUGIN_FEATURE_AUDIO_EFFECT,
@@ -323,6 +622,109 @@ uint32_t latencyGet(const clap_plugin_t* p) {
 
 const clap_plugin_latency_t kLatencyExt = {latencyGet};
 
+
+// --- Editor (CLAP GUI, X11) --------------------------------------------------
+
+bool guiIsApiSupported(const clap_plugin_t*, const char* api, bool isFloating) {
+  return !isFloating && api && std::strcmp(api, CLAP_WINDOW_API_X11) == 0;
+}
+
+bool guiGetPreferredApi(const clap_plugin_t*, const char** api,
+                        bool* isFloating) {
+  *api = CLAP_WINDOW_API_X11;
+  *isFloating = false;
+  return true;
+}
+
+bool guiCreate(const clap_plugin_t*, const char*, bool) { return true; }
+
+void guiDestroy(const clap_plugin_t* p) { self(p)->editor.close(); }
+
+bool guiSetScale(const clap_plugin_t* p, double scale) {
+  self(p)->editor.resize(scale);
+  return true;
+}
+
+bool guiGetSize(const clap_plugin_t* p, uint32_t* width, uint32_t* height) {
+  const UiSize s = self(p)->editor.size();
+  *width = static_cast<uint32_t>(s.width);
+  *height = static_cast<uint32_t>(s.height);
+  return true;
+}
+
+bool guiCanResize(const clap_plugin_t*) { return true; }
+
+bool guiGetResizeHints(const clap_plugin_t*, clap_gui_resize_hints_t* hints) {
+  hints->can_resize_horizontally = true;
+  hints->can_resize_vertically = true;
+  hints->preserve_aspect_ratio = true;
+  hints->aspect_ratio_width = static_cast<uint32_t>(ui::kBaseWidth);
+  hints->aspect_ratio_height = static_cast<uint32_t>(ui::kBaseHeight);
+  return true;
+}
+
+bool guiAdjustSize(const clap_plugin_t*, uint32_t* width, uint32_t* height) {
+  const double s = clampScale(static_cast<double>(*width) / ui::kBaseWidth);
+  const UiSize out = sizeForScale(s);
+  *width = static_cast<uint32_t>(out.width);
+  *height = static_cast<uint32_t>(out.height);
+  return true;
+}
+
+bool guiSetSize(const clap_plugin_t* p, uint32_t width, uint32_t) {
+  self(p)->editor.resize(static_cast<double>(width) / ui::kBaseWidth);
+  return true;
+}
+
+bool guiSetParent(const clap_plugin_t* p, const clap_window_t* window) {
+  return self(p)->editor.open(
+      window && window->x11
+          ? reinterpret_cast<void*>(static_cast<uintptr_t>(window->x11))
+          : nullptr);
+}
+
+bool guiSetTransient(const clap_plugin_t*, const clap_window_t*) {
+  return false;
+}
+
+void guiSuggestTitle(const clap_plugin_t*, const char*) {}
+
+bool guiShow(const clap_plugin_t*) { return true; }
+
+bool guiHide(const clap_plugin_t*) { return true; }
+
+const clap_plugin_gui_t kGuiExt = {
+    guiIsApiSupported, guiGetPreferredApi, guiCreate,      guiDestroy,
+    guiSetScale,       guiGetSize,        guiCanResize,    guiGetResizeHints,
+    guiAdjustSize,     guiSetSize,        guiSetParent,    guiSetTransient,
+    guiSuggestTitle,   guiShow,           guiHide};
+
+// --- REAPER embedded MCP/TCP strip -----------------------------------------
+
+reaper::INT_PTR embedInlineEditor(const clap_plugin_t* p, int msg, void* p1,
+                                  void* p2) {
+  Plugin* s = self(p);
+  const reaper::INT_PTR r = s->embedded.handle(s->shared, msg, p1, p2);
+  if (s->embedded.consumeOpenUi() &&
+      !s->openUiQueued.exchange(true, std::memory_order_relaxed)) {
+    if (s->host && s->host->request_callback) {
+      s->host->request_callback(s->host);
+    }
+  }
+  return r;
+}
+
+const reaper::EmbedUI kEmbedExt = {&embedInlineEditor};
+
+void openFloatingEditor(Plugin* s) {
+  if (!s->host || !s->host->get_extension) return;
+  const auto* gui = static_cast<const clap_host_gui_t*>(
+      s->host->get_extension(s->host, CLAP_EXT_GUI));
+  if (gui && gui->request_show) {
+    gui->request_show(s->host);
+  }
+}
+
 // --- Plugin lifecycle -------------------------------------------------------
 
 bool pluginInit(const clap_plugin_t*) { return true; }
@@ -484,11 +886,16 @@ const void* pluginGetExtension(const clap_plugin_t*, const char* id) {
   if (std::strcmp(id, CLAP_EXT_STATE) == 0) return &kStateExt;
   if (std::strcmp(id, CLAP_EXT_AUDIO_PORTS) == 0) return &kAudioPortsExt;
   if (std::strcmp(id, CLAP_EXT_LATENCY) == 0) return &kLatencyExt;
+  if (std::strcmp(id, CLAP_EXT_GUI) == 0) return &kGuiExt;
+  if (std::strcmp(id, reaper::kExtensionId) == 0) return &kEmbedExt;
   return nullptr;
 }
 
 void pluginOnMainThread(const clap_plugin_t* p) {
   Plugin* s = self(p);
+  if (s->openUiQueued.exchange(false, std::memory_order_relaxed)) {
+    openFloatingEditor(s);
+  }
   if (!s->rescanQueued.exchange(false, std::memory_order_relaxed)) {
     return;
   }
@@ -540,6 +947,12 @@ Plugin* createPlugin(const clap_host_t* host) {
   // Latency may only change while activating, so an oversampling switch is
   // applied on the host's restart, not mid-block.
   s->engine.setDeferOversample(true);
+  s->editor.setResourceDir(bundleResourceDir());
+  s->editor.requestFlush = [s] {
+    if (s->host && s->host->request_process) {
+      s->host->request_process(s->host);
+    }
+  };
   return s;
 }
 

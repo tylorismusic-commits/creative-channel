@@ -56,12 +56,33 @@ cmake --install build
 This installs `~/.clap/CreativeChannelSuite.clap` and
 `~/.lv2/creative-channel.lv2/`.
 
+## Editor and REAPER mixer strip
+
+The 760x1180 editor opens fit-to-screen on 1080p.  Three picker pills
+(**COLOUR**, **COMP**, **EQ**) open a model sheet; picking a model swaps that
+bay's panels (knobs, stepped pills and toggles) and crossfades the sound.  Knobs
+and faders drag; stepped pills click through values; double-click resets;
+right-click opens typed entry with units and model/mode names; the mouse wheel
+nudges a hovered control.  The output bay carries the fader, comp/gate/de-ess
+GR meters and stereo output meters.
+
+In REAPER, right-click the plug-in and choose **Show embedded UI in MCP** (or
+**TCP**) for the dedicated mixer strip.  Narrow slots (under 140 px) use a
+scrollable single-column list with large knobs, labels and live values; wider
+slots switch to the three-column grid.  The strip follows the active colour,
+compressor and EQ picks: its picker pills (COLOUR / COMP / EQ) cycle models on
+click (right-click cycles backwards) and the knob rows rebuild for the new
+model.  Drag knobs or the output fader, click toggles and selector pills, use
+the wheel to scroll the narrow strip, and double-click anywhere to open the
+full editor in a floating window.  The embedded strip shares the same palette,
+controls and parameter table as the editor.
+
 ## Status
 
-The DSP engine, parameter table, state, CLAP and LV2 shells, TTL metadata
-and test suite are in place.  Still to come: the editor, factory and user
-presets, LV2 state/presets, the REAPER embedded strip and the install
-script.  See `CHANGELOG.md`.
+DSP engine, parameter table, state, CLAP and LV2 plugins, the Cairo editor
+(CLAP X11 GUI and LV2 X11 UI), the REAPER MCP/TCP embedded strip, TTL
+metadata and tests are in place.  Still to come: factory and user presets,
+LV2 presets and state, and the install script.  See `CHANGELOG.md`.
 
 ## Parameter layout
 

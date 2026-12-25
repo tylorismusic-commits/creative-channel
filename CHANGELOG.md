@@ -29,9 +29,26 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
   and FET, Patina (5); chain, bypass, DYN POST, crossfade, oversampling
   latency, state round-trip, peer registry, TTL check, CLAP host smoke.
 
+## 0.1.0 (continued)
+
+### Added — editor and mixer strip
+
+- Cairo editor panel (760x1180, fit-to-screen) with the three picker sheets
+  (16 colour / 11 compressor / 8 EQ models), swapped model panels, knobs,
+  stepped pills, toggles, output fader, GR and output meters, model notes,
+  drag editing, double-click reset, mouse-wheel nudges and right-click typed
+  entry.  CLAP X11 GUI runs the editor on its own thread; LV2 X11 UI shares
+  the same panel via `creative_channel_ui.so` and the idle interface.
+- REAPER MCP/TCP embedded strip (`cockos.reaper_embedui`): model-aware
+  layout with a scrollable single-column list below 140 px and a three-column
+  grid at 140 px and wider; picker pills cycle models, knobs/faders drag,
+  toggles and selectors click, wheel scrolls the narrow strip; double-click
+  opens the floating editor.  Exposed through the CLAP build and covered by
+  the CLAP host test.
+- `ccs_ui_preview` renders offscreen panel snapshots for layout review;
+  `ccs_panel_test` drives pickers, drags, toggles, stepping and typed entry.
+
 ### Still to do
 
-- Cairo/X11 editor with the three model pickers, swapped bay panels and
-  REAPER MCP/TCP embedded strip.
-- Factory and user presets, LV2 presets.
-- LV2 state and UI, install script and docs.
+- Factory and user presets, LV2 presets and LV2 state.
+- Install script and preset content.

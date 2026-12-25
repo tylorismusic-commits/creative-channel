@@ -140,7 +140,7 @@ std::string buildPluginTtl() {
   out << "    lv2:microVersion " << ccs::kVersionMicro << " ;\n";
   out << "    lv2:binary <" << kPluginBinary << "> ;\n";
   out << "    rdfs:seeAlso <manifest.ttl> ;\n";
-  // ui:ui is added once the X11 editor target ships.
+  out << "    ui:ui <" << kUri << "#ui> ;\n";
   out << "    lv2:optionalFeature lv2:hardRTCapable ;\n";
   out << "    lv2:extensionData state:interface ;\n";
   out << "    lv2:port\n";
@@ -244,8 +244,15 @@ std::string buildManifestTtl() {
   out << "<" << kUri << ">\n";
   out << "    a lv2:Plugin , lv2:CompressorPlugin , lv2:EQPlugin ;\n";
   out << "    lv2:binary <" << kPluginBinary << "> ;\n";
+  out << "    rdfs:seeAlso <creative_channel.ttl> .\n\n";
+  out << "<" << kUri << "#ui>\n";
+  out << "    a ui:X11UI ;\n";
+  out << "    ui:binary <" << kUiBinary << "> ;\n";
+  out << "    rdfs:label \"" << kName << " UI\" ;\n";
+  out << "    lv2:requiredFeature ui:parent ;\n";
+  out << "    lv2:optionalFeature ui:scaleFactor , ui:idleInterface ;\n";
+  out << "    lv2:extensionData ui:idleInterface ;\n";
   out << "    rdfs:seeAlso <creative_channel.ttl> .\n";
-  // The ui:ui / ui:X11UI block is added when the X11 editor target ships.
   return out.str();
 }
 
