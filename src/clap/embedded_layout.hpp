@@ -1,19 +1,24 @@
 // Creative Channel Suite — REAPER TCP/MCP embedded layout
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Geometry-only layout for the mixer-strip view, built from the picks in the
-// Shared parameters so the embedded strip always shows the active colour,
-// compressor and EQ models.  Wide slots (>= 140 px) use three columns per
-// knob row; narrow mixer strips use one large control per row with label and
-// live value beside it and a scrollable virtual height.
+// Geometry-only layout for the mixer-strip view, built from the same picks
+// and bay blocks as the editor: COLOUR MODULE (input + colour + de-esser /
+// THD), COMPRESSOR MODULE (compressor + gate), EQUALISER MODULE and OUTPUT.
+// Wide slots (>= 140 px) use three columns per knob row; narrow mixer strips
+// use one large control per row with label and live value beside it and a
+// scrollable virtual height.
 #pragma once
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
+#include <initializer_list>
+#include <string>
 #include <vector>
 
 #include "params.hpp"
+#include "ui/skins.hpp"
 
 namespace ccs::embed {
 
@@ -23,13 +28,14 @@ constexpr double kListThreshold = 140.0;
 struct Cell {
   Kind kind = Kind::Knob;
   uint32_t param = 0;
-  const char* label = "";
+  std::string label;
   bool picker = false;
-  int bay = -1;
+  int bay = -1;  // 0 colour, 1 comp, 2 eq (skin + picker bay), -1 strip
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;
 };
 struct Section {
-  const char* title = "";
+  std::string title;
+  int skin = -1;  // 0 colour, 1 comp, 2 eq, -1 strip
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;
 };
 struct Rect {
@@ -49,16 +55,117 @@ inline double clampd(double v, double lo, double hi) {
   return std::max(lo, std::min(v, hi));
 }
 
-struct Item {
-  uint32_t param;
-  const char* label;
+inline std::string up(std::string s) {
+  for (char& c : s) {
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  }
+  return s;
+}
+
+inline std::string repl(std::string s, const char* from, const char* to) {
+  const std::string f = from;
+  size_t pos = 0;
+  while ((pos = s.find(f, pos)) != std::string::npos) {
+    s.replace(pos, f.size(), to);
+    pos += std::char_traits<char>::length(to);
+  }
+  return s;
+}
+
+// Short legends for the EQ bay controls, matching the editor.
+inline std::string shortEqLabel(uint32_t param) {
+  switch (param) {
+    case P_FEQ_TYPE: return "Slope";
+    case P_FEQ_ALL: return "All EQ";
+    case P_FEQ_LF_GAIN: case P_FEQ_LM_GAIN: case P_FEQ_HM_GAIN:
+    case P_FEQ_HF_GAIN: case P_RES_LF_GAIN: case P_RES_LM_GAIN:
+    case P_RES_HM_GAIN: case P_RES_HF_GAIN: return "Gain";
+    case P_FEQ_LF_FREQ: case P_FEQ_LM_FREQ: case P_FEQ_HM_FREQ:
+    case P_FEQ_HF_FREQ: case P_FEQ_PEAK_FREQ: case P_RES_LF_FREQ:
+    case P_RES_LM_FREQ: case P_RES_HM_FREQ: case P_RES_HF_FREQ: return "Freq";
+    case P_FEQ_LM_Q: case P_FEQ_HM_Q: case P_RES_LM_Q: case P_RES_HM_Q:
+      return "Q";
+    case P_FEQ_LF_IN: case P_FEQ_LM_IN: case P_FEQ_HM_IN: case P_FEQ_HF_IN:
+      return "In";
+    case P_FEQ_LF_BELL: case P_FEQ_HF_BELL: case P_RES_LF_BELL:
+    case P_RES_HF_BELL: return "Bell";
+    case P_FEQ_LM_X3: case P_FEQ_HM_X3: return "x3";
+    case P_FEQ_PEAK_GAIN: return "Peak";
+    case P_FEQ_PEAK_IN: return "Peak In";
+    case P_FEQ_PEAK_X10: return "x10";
+    case P_FEQ_HPF: case P_4K_HPF: return "HPF";
+    case P_FEQ_LPF: case P_4K_LPF: return "LPF";
+    case P_FEQ_HPF_X3: return "HPF x3";
+    case P_FEQ_LPF_DIV3: return "LPF /3";
+    case P_4K_TYPE: return "EQ Type";
+    default: break;
+  }
+  std::string s = spec(param).name ? spec(param).name : "";
+  if (param >= P_EQ_BASE + 74 && param <= P_EQ_BASE + 93) {
+    static const char* kBand[5] = {"Mode", "Freq", "Gain", "Shelf", "BW"};
+    return kBand[(param - (P_EQ_BASE + 74)) % 5];
+  }
+  if (s.rfind("Band ", 0) == 0 && s.size() > 7 && s[5] >= '1' && s[5] <= '4') {
+    s = s.substr(7);
+  }
+  s = repl(s, "High Pass Filter", "HPF");
+  s = repl(s, "Low Pass Filter", "LPF");
+  s = repl(s, "Frequency", "Freq");
+  s = repl(s, "Bandwidth", "BW");
+  return s;
+}
+
+inline std::string fixedLabel(uint32_t p) {
+  switch (p) {
+    case P_INPUT: return "Input";
+    case P_POLARITY: return "Polarity";
+    case P_COLOUR_IN: return "Colour In";
+    case P_DEESS_SENS: return "Sens";
+    case P_DEESS_MIX: return "Mix";
+    case P_DEESS_FREQ: return "Freq";
+    case P_DEESS_IN: return "De-Ess";
+    case P_DEESS_LISTEN: return "Listen";
+    case P_THD: return "THD";
+    case P_GATE_THRESHOLD: return "Thresh";
+    case P_GATE_RANGE: return "Range";
+    case P_GATE_RELEASE: return "Release";
+    case P_GATE_HOLD: return "Hold";
+    case P_GATE_IN: return "Gate In";
+    case P_GATE_FAST: return "F.Atk";
+    case P_GATE_MODE: return "Mode";
+    default: return spec(p).name ? spec(p).name : "";
+  }
+}
+
+inline bool isTogglePill(uint32_t p) {
+  if (p == P_COLOR_AMOUNT) return false;
+  const ParamSpec& s = spec(p);
+  if (s.toggled) return true;
+  return s.stepped && s.labels.count == 2;
+}
+
+inline bool isSelectPill(uint32_t p) {
+  if (isTogglePill(p)) return false;
+  const ParamSpec& s = spec(p);
+  return s.stepped && (s.labels.count > 2 || (s.labels.count == 0 && s.max - s.min > 1.5));
+}
+
+struct RowItem {
+  uint32_t param = 0;
+  std::string label;
   bool picker = false;
   int bay = -1;
 };
 
-inline Item knob(uint32_t p, const char* l) { return {p, l, false, -1}; }
-inline Item pill(uint32_t p, const char* l) { return {p, l, false, -1}; }
-inline Item picker(uint32_t p, const char* l, int bay) { return {p, l, true, bay}; }
+inline RowItem knob(uint32_t p, std::string l, int bay) {
+  return {p, std::move(l), false, bay};
+}
+inline RowItem pill(uint32_t p, std::string l, int bay) {
+  return {p, std::move(l), false, bay};
+}
+inline RowItem picker(uint32_t p, std::string l, int bay) {
+  return {p, std::move(l), true, bay};
+}
 
 inline Layout buildLayout(double W, double viewH, const Shared& s) {
   Layout L;
@@ -67,8 +174,6 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   const bool list = L.listMode;
   L.pad = clampd(W * 0.035, 3.0, 9.0);
   L.boxX = L.pad;
-  // In the narrow column reserve a gutter for the scrollbar so labels never
-  // sit underneath it.
   L.boxW = std::max(10.0, W - 2.0 * L.pad - (list ? 10.0 : 0.0));
   L.headY = L.pad * 0.6;
   L.headH = clampd(W * 0.11, 22.0, 32.0);
@@ -88,19 +193,19 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   const double sectionGap = clampd(W * 0.025, 2.0, 4.0);
   const double knobH = list ? clampd(W * 0.40, 30.0, 42.0)
                             : clampd(W * 0.135, 34.0, 54.0);
-  const double faderMin = clampd(W * 1.05, 64.0, 120.0);
+  const double faderMin = clampd(W * 1.25, 80.0, 150.0);
   const int cols = list ? 1 : 3;
   const double colGap = clampd(W * 0.012, 1.0, 2.5);
   const double cellW = (cw - colGap * (cols - 1)) / cols;
 
   double y = L.headY + L.headH + L.pad * 0.6;
-  auto section = [&](const char* title) {
+  auto section = [&](const char* title, int skin) {
     Section sec;
     sec.title = title;
+    sec.skin = skin;
     sec.x = L.boxX;
     sec.y = y;
     sec.w = L.boxW;
-    sec.h = 0.0;
     L.sections.push_back(sec);
     y += secHeadH + boxPad * 0.5;
   };
@@ -108,35 +213,49 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     L.sections.back().h = y - L.sections.back().y + boxPad;
     y = L.sections.back().y + L.sections.back().h + sectionGap;
   };
-  auto pills = [&](std::initializer_list<Item> items) {
+  auto pills = [&](std::initializer_list<RowItem> items) {
     const double gap = clampd(W * 0.008, 1.0, 2.0);
-    std::vector<Item> all(items);
-    // Narrow column: never squeeze more than two pills into a row.
+    std::vector<RowItem> all(items);
     size_t pos = 0;
+    const size_t maxPerRow = list ? (W < 112.0 ? 1 : 2) : all.size();
     while (pos < all.size()) {
       size_t rowN = all.size() - pos;
-      if (list && rowN > 2) rowN = 2;
+      if (list && rowN > maxPerRow) rowN = maxPerRow;
       const double pw = (cw - gap * (rowN - 1)) / rowN;
       for (size_t i = 0; i < rowN; ++i) {
-        const Item& it = all[pos + i];
-        L.cells.push_back({Kind::Pill, it.param, it.label, it.picker, it.bay,
-                           cx + i * (pw + gap), y, pw, pillH});
+        const RowItem& it = all[pos + i];
+        Cell c;
+        c.kind = Kind::Pill;
+        c.param = it.param;
+        c.label = it.label;
+        c.picker = it.picker;
+        c.bay = it.bay;
+        c.x = cx + i * (pw + gap);
+        c.y = y;
+        c.w = pw;
+        c.h = pillH;
+        L.cells.push_back(std::move(c));
       }
       y += pillH + rowGap;
       pos += rowN;
     }
   };
-  auto knobs = [&](const std::vector<Item>& items) {
+  auto knobs = [&](const std::vector<RowItem>& items) {
     const int n = static_cast<int>(items.size());
     const int rows = (n + cols - 1) / cols;
     for (int i = 0; i < n; ++i) {
       const int col = i % cols;
       const int row = i / cols;
-      L.cells.push_back({Kind::Knob, items[static_cast<size_t>(i)].param,
-                         items[static_cast<size_t>(i)].label, false,
-                         items[static_cast<size_t>(i)].bay,
-                         cx + col * (cellW + colGap),
-                         y + row * (knobH + rowGap), cellW, knobH});
+      Cell c;
+      c.kind = Kind::Knob;
+      c.param = items[static_cast<size_t>(i)].param;
+      c.label = items[static_cast<size_t>(i)].label;
+      c.bay = items[static_cast<size_t>(i)].bay;
+      c.x = cx + col * (cellW + colGap);
+      c.y = y + row * (knobH + rowGap);
+      c.w = cellW;
+      c.h = knobH;
+      L.cells.push_back(std::move(c));
     }
     y += rows * (knobH + rowGap);
   };
@@ -145,89 +264,113 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   const int comp = s.compModel();
   const int eq = s.eqModel();
 
-  // INPUT / COLOUR
-  section("INPUT / COLOUR");
-  pills({picker(P_COLOR_MODEL, "COLOUR", 0)});
-  pills({pill(P_COLOUR_IN, "COLOUR IN"), pill(P_POLARITY, "PHASE")});
+  // 1. COLOUR MODULE: picker, input/polarity/colour in, input knob + colour
+  //    model controls.  Skin follows the colour model.
+  section("COLOUR", 0);
+  pills({picker(P_COLOR_MODEL, "Colour", 0)});
+  pills({pill(P_POLARITY, "Polarity", 0), pill(P_COLOUR_IN, "Colour In", 0)});
   {
-    std::vector<Item> k;
-    k.push_back(knob(P_INPUT, "INPUT"));
+    std::vector<RowItem> k;
+    k.push_back(knob(P_INPUT, "Input", 0));
     const BayControls bc = kColourModelControlParams[colour];
     for (int i = 0; i < bc.count; ++i) {
-      k.push_back({bc.items[i].param, bc.items[i].label, false, 0});
+      k.push_back(knob(bc.items[i].param, bc.items[i].label, 0));
     }
     knobs(k);
   }
   endSection();
 
-  // GATE
-  section("GATE");
-  knobs({knob(P_GATE_THRESHOLD, "THRESH"), knob(P_GATE_RANGE, "RANGE"),
-         knob(P_GATE_RELEASE, "RELEASE"), knob(P_GATE_HOLD, "HOLD")});
-  pills({pill(P_GATE_IN, "GATE"), pill(P_GATE_FAST, "F.ATK"),
-         pill(P_GATE_MODE, "MODE")});
+  // 2. DE-ESSER / THD (part of the COLOUR module, same skin).
+  section("DE-ESSER / THD", 0);
+  pills({pill(P_DEESS_IN, "De-Ess", 0), pill(P_DEESS_LISTEN, "Listen", 0),
+         pill(P_THD, "THD", 0)});
+  knobs({knob(P_DEESS_SENS, "Sens", 0), knob(P_DEESS_MIX, "Mix", 0),
+         knob(P_DEESS_FREQ, "Freq", 0)});
   endSection();
 
-  // COMPRESSOR
-  section("COMPRESSOR");
-  pills({picker(P_COMP_MODEL, "COMP", 1)});
-  pills({pill(P_COMP_IN, "COMP IN"), pill(P_COMP_AUTO, "AUTO")});
+  // 3. COMPRESSOR MODULE: picker, comp in + auto, comp model controls.
+  section("COMPRESSOR", 1);
+  pills({picker(P_COMP_MODEL, "Comp", 1)});
+  pills({pill(P_COMP_IN, "Comp In", 1), pill(P_COMP_AUTO, "Auto", 1)});
   {
-    std::vector<Item> k;
+    std::vector<RowItem> k;
     const BayControls bc = kCompModelControlParams[comp];
     for (int i = 0; i < bc.count; ++i) {
-      if (bc.items[i].param == P_COMP_AUTO) continue;  // already in the strip
-      k.push_back({bc.items[i].param, bc.items[i].label, false, 1});
+      if (bc.items[i].param == P_COMP_AUTO || bc.items[i].param == P_COMP_IN) {
+        continue;
+      }
+      k.push_back(knob(bc.items[i].param, bc.items[i].label, 1));
     }
     knobs(k);
   }
   endSection();
 
-  // DE-ESS / THD
-  section("DE-ESS / THD");
-  knobs({knob(P_DEESS_SENS, "SENS"), knob(P_DEESS_MIX, "MIX"),
-         knob(P_DEESS_FREQ, "FREQ")});
-  pills({pill(P_DEESS_IN, "DE-ESS"), pill(P_DEESS_LISTEN, "LISTEN"),
-         pill(P_THD, "THD")});
+  // 4. GATE (bottom of the COMPRESSOR module, same skin).
+  section("GATE", 1);
+  pills({pill(P_GATE_IN, "Gate In", 1), pill(P_GATE_FAST, "F.Atk", 1),
+         pill(P_GATE_MODE, "Mode", 1)});
+  knobs({knob(P_GATE_THRESHOLD, "Thresh", 1), knob(P_GATE_RANGE, "Range", 1),
+         knob(P_GATE_RELEASE, "Release", 1), knob(P_GATE_HOLD, "Hold", 1)});
   endSection();
 
-  // EQUALISER
-  section("EQUALISER");
+  // 5. EQUALISER MODULE: picker, eq in, filters/mix and the picked EQ model.
+  section("EQUALISER", 2);
   pills({picker(P_EQ_TYPE, "EQ", 2)});
-  pills({pill(P_EQ_IN, "EQ IN")});
+  pills({pill(P_EQ_IN, "EQ In", 2), pill(P_DYN_POST, "Dyn Post", -1)});
   {
-    std::vector<Item> k;
-    k.push_back(knob(P_HPF, "HPF"));
-    k.push_back(knob(P_LPF, "LPF"));
-    k.push_back(knob(P_EQ_MIX, "EQ MIX"));
-    const ParamSpec* first = &kEqSpecs[static_cast<size_t>(kEqModelFirst[eq])];
-    const int count = kEqModelControls[eq];
-    for (int i = 0; i < count; ++i) {
-      k.push_back({P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i),
-                   first[i].name, false, 2});
+    std::vector<RowItem> k;
+    k.push_back(knob(P_HPF, "HPF", -1));
+    k.push_back(knob(P_LPF, "LPF", -1));
+    k.push_back(knob(P_EQ_MIX, "EQ Mix", -1));
+    if (eq < 8) {
+      const ParamSpec* first = &kEqSpecs[static_cast<size_t>(kEqModelFirst[eq])];
+      const int count = kEqModelControls[eq];
+      for (int i = 0; i < count; ++i) {
+        k.push_back(knob(P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i),
+                         shortEqLabel(P_EQ_BASE +
+                                      static_cast<uint32_t>(kEqModelFirst[eq] + i)),
+                         2));
+      }
+      (void)first;
+    } else {
+      const int nBlocks = eq == 8 ? 7 : 5;
+      for (int b = 0; b < nBlocks; ++b) {
+        const ui::BlockDef& blk = ui::kEqBlocks[eq][b];
+        for (int i = 0; i < blk.n; ++i) {
+          k.push_back(knob(blk.p[i], shortEqLabel(blk.p[i]), 2));
+        }
+      }
     }
     knobs(k);
   }
   endSection();
 
-  // OUTPUT: fader stretches to fill a taller slot.
+  // 6. OUTPUT: dyn/mix pills, fader and meter bay.
   {
     const double pad = L.pad;
     const double bodyTop = y;
-    const double fixedOutput = secHeadH + boxPad * 0.5 + 2.0 * (pillH + rowGap) + pad;
+    const double outStripsH = 2.0 * (pillH + rowGap);
+    const double fixed = secHeadH + boxPad * 0.5 + outStripsH + pad;
     double faderH = faderMin;
-    const double natural = bodyTop + fixedOutput + faderMin + pad;
+    const double natural = bodyTop + fixed + faderMin + pad;
     if (viewH > natural) {
-      faderH += std::min(viewH - natural, 400.0);
+      faderH += std::min(viewH - natural, 600.0);
     }
-    section("OUTPUT");
-    L.cells.push_back({Kind::Fader, P_OUTPUT, "OUTPUT", false, -1, cx, y,
-                       cw * 0.46, faderH});
+    section("OUTPUT", -1);
+    pills({pill(P_OVERSAMPLE, "Os", -1), pill(P_LIMITER_ON, "Limit", -1)});
+    Cell f;
+    f.kind = Kind::Fader;
+    f.param = P_OUTPUT;
+    f.label = "Output";
+    f.bay = -1;
+    f.x = cx;
+    f.y = y;
+    f.w = cw * 0.50;
+    f.h = faderH;
+    L.cells.push_back(std::move(f));
     const double mg = clampd(W * 0.02, 1.5, 4.0);
-    L.meterRect = {cx + cw * 0.46 + mg, y, cw * 0.54 - mg, faderH};
+    L.meterRect = {cx + cw * 0.50 + mg, y, cw * 0.50 - mg, faderH};
     y += faderH + rowGap;
-    pills({pill(P_DYN_POST, "DYN POST"), pill(P_LIMITER_ON, "LIMIT"),
-           pill(P_OVERSAMPLE, "OS")});
     endSection();
     y += pad;
   }

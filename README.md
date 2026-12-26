@@ -10,8 +10,9 @@ vertical strip with three swappable bays.
   Fattener, AC-1, Bloom, Density, Crush).
 - **Compressor** — pick any of Comp Suite's ten models or Suite Channel
   Focus's continuous VCA/FET compressor.
-- **EQ** — pick any of EQ Suite's eight models, with the model's own filters
-  inside its panel.
+- **EQ** — pick any of EQ Suite's eight models, Focus Channel's 4-band equaliser
+  or Suite Channel's 4K EQ (the Dusk console EQ, Brown / Black voicings), with
+  the model's own filters inside its panel.
 
 Everything else is the fixed strip: input trim and polarity, a gate /
 expander / ducker, the Focus de-esser and THD drive, an independent strip
@@ -74,43 +75,47 @@ The editor is a **three-bay 500-series rack** with a **channel strip on the
 end**, 1128x700 at 1.0x:
 
 - **Three rack bays** (COLOUR, COMPRESSOR, EQUALISER) each wear the faceplate
-  and knob style of the hardware/source model they are standing in for:
-  Patina's cream / graphite / blue / tan / teal skins and Suite Rack's module
-  colours for COLOUR, Comp Suite's ten model skins (76Blue brushed silver,
-  76Black, 2A warm grey, 3A, Xpress, VCA blue-LED, Clean indigo, Molot olive,
-  Red oxblood, Easy ocean) plus the blue-slate Focus strip for COMPRESSOR,
-  and EQ Suite's eight hardware palettes for EQUALISER (API 560 silver
-  graphic with ten horizontal red-capped band sliders and dB readouts,
+  and knob style of the hardware/source model they are standing in for.  The
+  **COLOUR** module also carries the strip's **INPUT** controls (Input,
+  Polarity, Colour In) at the top and the **DE-ESSER / THD** stage at the
+  bottom; the **COMPRESSOR** module carries the **GATE** at the bottom; the
+  **EQUALISER** module is the picked EQ: EQ Suite's eight models (API 560
+  silver graphic with ten horizontal red-capped band sliders and dB readouts,
   Pultec deep blue, SSL charcoal, Neve 1073 navy with red knobs, Maag, 88R,
-  550A silver, Massive Passive champagne).  Bay knobs use the source panels'
-  tick-ring, dark-skirt and coloured-cap construction.
-- Controls are grouped the way the hardware/source panel groups them (LOW /
-  HIGH on Pultec, LF / LMF / HMF / HF / FILTERS on SSL and 88R, four BAND
-  rows on Massive Passive, INPUT / EQUALISER on 1073, and so on).
-- Click a bay's **MODEL ▾** nameplate to open a picker sheet for that bay.
+  550A silver, Massive Passive champagne), the **Focus EQ** (blue-slate Focus
+  panel, yellow knobs, red/green LED switches: LF/LMF/HMF/HF with per-band In
+  and x3, Peak filter with x10, HPF/LPF with x3 / /3, ISA / Wide slope) and
+  the **4K EQ** (Suite Channel console face with blue caps and orange accent:
+  Brown / Black voicing, HPF/LPF, LF/LMF/HMF/HF with bell switches).
+  Bay knobs use the source panels' tick-ring, dark-skirt and coloured-cap
+  construction.
 - **The end strip** is drawn in Suite Channel's faceplate language: charcoal
   gradient plate with corner screws, translucent black sections with legend-
   colour titles and underlines, tick-ring knobs with dark skirts and
-  parameter-coloured caps (blue main, green gate, grey filters), flat pills
-  lit in the active colour's accent, and a long fader with scale ticks, a
-  ribbed-grip thumb and gain marks.  It holds PWR, BUS and OS in the header;
-  INPUT; GATE; DE-ESSER / THD; FILTERS / ROUTING (HPF, LPF, EQ MIX, EQ IN,
-  DYN POST); and OUTPUT with the fader, LIMIT, stereo LED ladder and
-  comp/gate/de-ess GR LED bars.
+  parameter-coloured caps (blue main, grey filters), flat pills lit in the
+  active colour's accent, and a long fader with scale ticks, ribbed-grip
+  thumb and gain marks.  It holds PWR, BUS and OS in the header; FILTERS /
+  ROUTING (HPF, LPF, EQ MIX, EQ IN, DYN POST); and a tall OUTPUT section
+  with the fader, LIMIT, stereo peak LED ladder and COMP / GATE / DE-ESS GR
+  LED ladders.
 - Knobs and faders drag; stepped pills click through values; double-click
   resets; right-click opens typed entry; the mouse wheel nudges a hovered
   control.
 
 In REAPER, right-click the plug-in and choose **Show embedded UI in MCP** (or
-**TCP**) for the dedicated mixer strip.  Narrow slots (under 140 px) use a
-scrollable single-column list with large knobs, labels and live values; wider
-slots switch to the three-column grid.  Controls and section tints follow the
-active colour, compressor and EQ picks: picker pills (COLOUR / COMP / EQ)
-cycle models on click (right-click cycles backwards), the knob rows rebuild
-for the new model, and each bay's knobs take its faceplate colours.  Drag
-knobs or the output fader, click toggles and selector pills, use the wheel to
-scroll the narrow strip, and double-click anywhere to open the full editor in
-a floating window.
+**TCP**) for the dedicated mixer strip.  It mirrors the editor's rack and end
+strip: **COLOUR** (input, polarity, colour in, the picked colour model's
+controls, then DE-ESSER / THD), **COMPRESSOR** (the picked compressor's
+controls, then GATE), **EQUALISER** (HPF/LPF/EQ MIX and the picked EQ model,
+including Focus EQ and 4K EQ) and **OUTPUT** with the long fader and LED
+meters.  Narrow slots (under 140 px) use a scrollable single-column list with
+large tick-ring knobs, labels and live values; wider slots switch to the
+three-column grid.  Each section and its knobs take the active model's
+faceplate colours, picker pills (Colour / Comp / EQ) cycle models on click
+(right-click cycles backwards), and every interaction matches the full
+editor: drag knobs or the fader, click toggles and selectors, wheel to scroll,
+double-click to open the floating editor.  At very narrow widths pills take a
+full row each so their names stay readable.
 
 ## Status
 
@@ -141,6 +146,7 @@ Pinned copies live in `third_party/suite-pool/` (see `SOURCE.md`):
 | Bay | Source | Models |
 |---|---|---|
 | EQ | `eq-suite` @ `73d4b77` | API 560, Pultec EQP-1A, SSL 4000 G, Neve 1073, Maag EQ4, Neve 88R, API 550A, Massive Passive |
+| EQ | `suite-control` @ `064798a` + `suite-channel` @ `74a95c0` + Dusk 4K core | Focus EQ, 4K EQ |
 | Comp | `comp-suite` @ `14c04e2` + `suite-control` @ `064798a` | 76Blue, 76Black, 2A, 3A, Xpress, VCA, Clean, Molot, Red, Easy, Focus |
 | Colour | `patina` @ `27fe8e3` + `hearth-dsp` @ `f77afef` | Valve, Console, Bus, Tape, Transformer, Reel, Ember, DuTape, Tape Head, Tube Driver, DaTube, Fattener, AC-1, Bloom, Density, Crush |
 

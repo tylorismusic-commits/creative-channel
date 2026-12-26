@@ -118,12 +118,12 @@ static void runEngine(Engine& e, Shared& s, Stereo& sig, int frames,
 
 // ---------------------------------------------------------------- params ---
 static void testParams() {
-  CHECK(P_COUNT == 209);
+  CHECK(P_COUNT == 240);
   CHECK(P_INPUT == 1 && P_EQ_IN == 8 && P_COMP_IN == 22 &&
         P_COMP_THRESHOLD == 23 && P_COMP_MAKEUP == 24 && P_OUTPUT == 34 &&
         P_BUS == 38);
   CHECK(P_COL_BASE == P_EQ_BASE + 96);
-  CHECK(P_COUNT - P_COL_BASE == 43);
+  CHECK(P_FEQ_BASE - P_COL_BASE == 43);
   // Symbols are unique and non-empty.
   for (uint32_t p = 0; p < P_COUNT; ++p) {
     const ParamSpec& s = spec(p);
@@ -151,6 +151,34 @@ static void testParams() {
     CHECK(visible == kEqModelControls[m]);
   }
   CHECK(eqTotal == 96);
+  // EQ Suite block hidden for Focus EQ / 4K EQ; their own controls visible.
+  for (int m = 8; m < 10; ++m) {
+    int eqSuiteVisible = 0;
+    for (uint32_t p = P_EQ_BASE; p <= P_EQ_LAST; ++p) {
+      if (paramAppliesToPicks(p, m, 0, 0)) ++eqSuiteVisible;
+    }
+    CHECK(eqSuiteVisible == 0);
+  }
+  {
+    int feq = 0;
+    for (uint32_t p = P_FEQ_BASE; p < static_cast<uint32_t>(P_4K_HPF); ++p) {
+      if (paramAppliesToPicks(p, 8, 0, 0)) ++feq;
+      CHECK(!paramAppliesToPicks(p, 0, 0, 0));
+      CHECK(!paramAppliesToPicks(p, 9, 0, 0));
+    }
+    CHECK(feq == 28);
+    int k4 = 0;
+    for (uint32_t p = P_RES_LF_GAIN; p <= P_RES_HF_BELL; ++p) {
+      if (paramAppliesToPicks(p, 9, 0, 0)) ++k4;
+      CHECK(!paramAppliesToPicks(p, 0, 0, 0));
+      CHECK(!paramAppliesToPicks(p, 8, 0, 0));
+    }
+    for (uint32_t p = P_4K_HPF; p < P_COUNT; ++p) {
+      if (paramAppliesToPicks(p, 9, 0, 0)) ++k4;
+      CHECK(!paramAppliesToPicks(p, 0, 0, 0));
+    }
+    CHECK(k4 == 15);
+  }
 
   // Comp: model-specific visibility from the bay tables.
   for (int m = 0; m < 11; ++m) {
@@ -453,10 +481,11 @@ static void testEveryModelRuns() {
       CHECK(rms(sig.l, 2500, 4096) > 1e-4f);
     }
   }
-  for (int m = 0; m < 8; ++m) {
+  for (int m = 0; m < 10; ++m) {
     Shared s;
     bypassEverything(s);
     s.set(P_EQ_IN, 1);
+    s.set(P_EQ_MIX, 1);
     s.set(P_EQ_TYPE, static_cast<double>(m));
     Engine e;
     e.prepare(kRate);
@@ -737,6 +766,172 @@ static void testPatinaParity() {
   }
 }
 
+// Focus EQ and 4K EQ parity against their own engines.
+static suite::Controls focusEqRefControls(const Shared& s) {
+  suite::Controls c;
+  const auto v = [&s](uint32_t p) { return static_cast<float>(s.get(p)); };
+  c.eqType = static_cast<int>(std::lround(s.get(P_FEQ_TYPE)));
+  c.allEq = s.get(P_FEQ_ALL) > 0.5;
+  c.lfIn = s.get(P_FEQ_LF_IN) > 0.5;
+  c.lfGain = v(P_FEQ_LF_GAIN);
+  c.lfFreq = v(P_FEQ_LF_FREQ);
+  c.lfBell = s.get(P_FEQ_LF_BELL) > 0.5;
+  c.lmIn = s.get(P_FEQ_LM_IN) > 0.5;
+  c.lmGain = v(P_FEQ_LM_GAIN);
+  c.lmFreq = v(P_FEQ_LM_FREQ);
+  c.lmQ = v(P_FEQ_LM_Q);
+  c.lmX3 = s.get(P_FEQ_LM_X3) > 0.5;
+  c.hmIn = s.get(P_FEQ_HM_IN) > 0.5;
+  c.hmGain = v(P_FEQ_HM_GAIN);
+  c.hmFreq = v(P_FEQ_HM_FREQ);
+  c.hmQ = v(P_FEQ_HM_Q);
+  c.hmX3 = s.get(P_FEQ_HM_X3) > 0.5;
+  c.hfIn = s.get(P_FEQ_HF_IN) > 0.5;
+  c.hfGain = v(P_FEQ_HF_GAIN);
+  c.hfFreq = v(P_FEQ_HF_FREQ);
+  c.hfBell = s.get(P_FEQ_HF_BELL) > 0.5;
+  c.peakIn = s.get(P_FEQ_PEAK_IN) > 0.5;
+  c.peakGain = v(P_FEQ_PEAK_GAIN);
+  c.peakFreq = v(P_FEQ_PEAK_FREQ);
+  c.peakX10 = s.get(P_FEQ_PEAK_X10) > 0.5;
+  c.hpf = v(P_FEQ_HPF);
+  c.lpf = v(P_FEQ_LPF);
+  c.hpfX3 = s.get(P_FEQ_HPF_X3) > 0.5;
+  c.lpfDiv3 = s.get(P_FEQ_LPF_DIV3) > 0.5;
+  return c;
+}
+
+static void testFocusEqParity() {
+  for (int slope = 0; slope < 2; ++slope) {
+    Shared s;
+    bypassEverything(s);
+    s.set(P_EQ_IN, 1);
+    s.set(P_EQ_MIX, 1);
+    s.set(P_EQ_TYPE, 8);
+    s.set(P_FEQ_TYPE, slope);
+    s.set(P_FEQ_ALL, 1);
+    s.set(P_FEQ_LF_GAIN, 0.72);
+    s.set(P_FEQ_LF_FREQ, 0.6);
+    s.set(P_FEQ_LF_BELL, 1);
+    s.set(P_FEQ_LF_IN, 1);
+    s.set(P_FEQ_LM_GAIN, 0.3);
+    s.set(P_FEQ_LM_FREQ, 0.55);
+    s.set(P_FEQ_LM_Q, 0.62);
+    s.set(P_FEQ_LM_IN, 1);
+    s.set(P_FEQ_LM_X3, 1);
+    s.set(P_FEQ_HM_GAIN, 0.66);
+    s.set(P_FEQ_HM_FREQ, 0.47);
+    s.set(P_FEQ_HM_Q, 0.4);
+    s.set(P_FEQ_HM_IN, 1);
+    s.set(P_FEQ_HM_X3, 0);
+    s.set(P_FEQ_HF_GAIN, 0.35);
+    s.set(P_FEQ_HF_FREQ, 0.66);
+    s.set(P_FEQ_HF_BELL, 0);
+    s.set(P_FEQ_HF_IN, 1);
+    s.set(P_FEQ_PEAK_IN, 1);
+    s.set(P_FEQ_PEAK_GAIN, 0.7);
+    s.set(P_FEQ_PEAK_FREQ, 0.35);
+    s.set(P_FEQ_PEAK_X10, 0);
+    s.set(P_FEQ_HPF, 0.2);
+    s.set(P_FEQ_LPF, 0.8);
+    s.set(P_FEQ_HPF_X3, 0);
+    s.set(P_FEQ_LPF_DIV3, 0);
+
+    suite::FocusEq ref;
+    ref.prepare(kRate, 1024, 0);
+    ref.setControls(focusEqRefControls(s));
+    Stereo refSig = sine(9600, 523.0f, 0.2f);
+    ref.processBlock(refSig.l.data(), refSig.r.data(), 9600);
+
+    Engine e;
+    e.prepare(kRate);
+    Stereo mine = sine(9600, 523.0f, 0.2f);
+    Meters mm;
+    runEngine(e, s, mine, 9600, &mm);
+    CHECK(finiteAll(mine.l));
+    const float diff = maxAbsDiff(mine.l, refSig.l);
+    if (diff > 1e-5f) std::printf("Focus EQ parity diff %.8f\n", diff);
+    CHECK(diff < 1e-5f);
+  }
+
+  // EQ IN and EQ MIX crossfade: with EQ IN off the Focus EQ is exact dry.
+  Shared dry;
+  bypassEverything(dry);
+  dry.set(P_EQ_IN, 0);
+  dry.set(P_EQ_TYPE, 8);
+  Engine e;
+  e.prepare(kRate);
+  Stereo sig = sine(4800, 440.0f, 0.2f);
+  const Stereo ref = sig;
+  Meters m;
+  runEngine(e, dry, sig, 4800, &m);
+  CHECK(maxAbsDiff(sig.l, ref.l) < 1e-5f);
+}
+
+static sch::Controls eq4kRefControls(const Shared& s) {
+  sch::Controls c;
+  const auto v = [&s](uint32_t p) { return static_cast<float>(s.get(p)); };
+  c.eqType = static_cast<int>(std::lround(s.get(P_4K_TYPE)));
+  c.eqIn = true;
+  c.hpf = v(P_4K_HPF);
+  c.lpf = v(P_4K_LPF);
+  c.lfGain = v(P_RES_LF_GAIN);
+  c.lfFreq = v(P_RES_LF_FREQ);
+  c.lfBell = s.get(P_RES_LF_BELL) > 0.5;
+  c.lmGain = v(P_RES_LM_GAIN);
+  c.lmFreq = v(P_RES_LM_FREQ);
+  c.lmQ = v(P_RES_LM_Q);
+  c.hmGain = v(P_RES_HM_GAIN);
+  c.hmFreq = v(P_RES_HM_FREQ);
+  c.hmQ = v(P_RES_HM_Q);
+  c.hfGain = v(P_RES_HF_GAIN);
+  c.hfFreq = v(P_RES_HF_FREQ);
+  c.hfBell = s.get(P_RES_HF_BELL) > 0.5;
+  c.oversample = 0.0f;
+  return c;
+}
+
+static void test4kEqParity() {
+  for (int type = 0; type < 2; ++type) {
+    Shared s;
+    bypassEverything(s);
+    s.set(P_EQ_IN, 1);
+    s.set(P_EQ_MIX, 1);
+    s.set(P_EQ_TYPE, 9);
+    s.set(P_4K_TYPE, type);
+    s.set(P_4K_HPF, 0.2);
+    s.set(P_4K_LPF, 0.75);
+    s.set(P_RES_LF_GAIN, 0.68);
+    s.set(P_RES_LF_FREQ, 0.55);
+    s.set(P_RES_LF_BELL, 1);
+    s.set(P_RES_LM_GAIN, 0.36);
+    s.set(P_RES_LM_FREQ, 0.5);
+    s.set(P_RES_LM_Q, 0.6);
+    s.set(P_RES_HM_GAIN, 0.62);
+    s.set(P_RES_HM_FREQ, 0.44);
+    s.set(P_RES_HM_Q, 0.45);
+    s.set(P_RES_HF_GAIN, 0.4);
+    s.set(P_RES_HF_FREQ, 0.62);
+    s.set(P_RES_HF_BELL, 0);
+
+    sch::Eq4k ref;
+    ref.prepare(kRate, 1024, 0);
+    ref.setControls(eq4kRefControls(s));
+    Stereo refSig = sine(9600, 523.0f, 0.2f);
+    ref.processBlock(refSig.l.data(), refSig.r.data(), 9600);
+
+    Engine e;
+    e.prepare(kRate);
+    Stereo mine = sine(9600, 523.0f, 0.2f);
+    Meters mm;
+    runEngine(e, s, mine, 9600, &mm);
+    CHECK(finiteAll(mine.l));
+    const float diff = maxAbsDiff(mine.l, refSig.l);
+    if (diff > 1e-4f) std::printf("4K EQ parity diff %.8f (type %d)\n", diff, type);
+    CHECK(diff < 1e-4f);
+  }
+}
+
 // ---------------------------------------------------------------- state ---
 static void testStateRoundTrip() {
   Shared a;
@@ -779,6 +974,8 @@ int main() {
   testCompSuiteParity();
   testFocusParity();
   testPatinaParity();
+  testFocusEqParity();
+  test4kEqParity();
   testStateRoundTrip();
   if (gFailures == 0) {
     std::printf("creative-channel DSP tests: all passed\n");

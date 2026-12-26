@@ -146,7 +146,7 @@ inline constexpr Skin kCompSkins[11] = {
     {rgb(0.87, 0.87, 0.85), rgb(0.76, 0.76, 0.74), rgb(0.10, 0.10, 0.10),
      rgb(0.33, 0.33, 0.33), rgb(0.42, 0.30, 0.16), rgb(0.84, 0.84, 0.82),
      rgb(0.40, 0.40, 0.39), rgb(0.05, 0.05, 0.05), rgb(0.22, 0.22, 0.22),
-     rgb(0.90, 0.90, 0.88), rgb(0.10, 0.10, 0.10), rgb(0.0, 0.0, 0.0),
+     rgb(0.90, 0.90, 0.88), rgb(0.86, 0.86, 0.84), rgb(0.06, 0.06, 0.05),
      rgb(0.45, 0.45, 0.45), true},
     // 3 3A
     {rgb(0.08, 0.08, 0.08), rgb(0.03, 0.03, 0.03), rgb(0.93, 0.93, 0.93),
@@ -164,7 +164,7 @@ inline constexpr Skin kCompSkins[11] = {
     {rgb(0.18, 0.20, 0.24), rgb(0.11, 0.12, 0.15), rgb(0.84, 0.87, 0.91),
      rgb(0.49, 0.53, 0.58), rgb(0.35, 0.72, 1.0), rgb(0.18, 0.56, 0.88),
      rgb(0.07, 0.29, 0.49), rgb(0.91, 0.96, 1.0), rgb(0.13, 0.15, 0.18),
-     rgb(0.35, 0.72, 1.0), rgb(0.04, 0.05, 0.06), rgb(0.05, 0.10, 0.14),
+     rgb(0.35, 0.72, 1.0), rgb(0.74, 0.80, 0.88), rgb(0.05, 0.10, 0.14),
      rgb(0.30, 0.34, 0.40), false},
     // 6 Clean — Comp Suite (indigo digital)
     {rgb(0.19, 0.25, 0.35), rgb(0.13, 0.17, 0.25), rgb(0.90, 0.91, 0.89),
@@ -197,7 +197,7 @@ inline constexpr Skin kCompSkins[11] = {
      rgb(0.86, 0.24, 0.16), rgb(0.92, 0.91, 0.86), rgb(1.0, 0.96, 0.90),
      rgb(0.62, 0.64, 0.68), false}};
 
-inline constexpr Skin kEqSkins[8] = {
+inline constexpr Skin kEqSkins[10] = {
     // 0 API 560 — EQ Suite (brushed silver graphic, red tips, blue switches)
     {rgb(0.80, 0.81, 0.80), rgb(0.64, 0.65, 0.64), rgb(0.07, 0.08, 0.09),
      rgb(0.28, 0.30, 0.32), rgb(0.78, 0.20, 0.15), rgb(0.22, 0.24, 0.26),
@@ -245,7 +245,19 @@ inline constexpr Skin kEqSkins[8] = {
      rgb(0.34, 0.30, 0.24), rgb(0.24, 0.56, 0.34), rgb(0.11, 0.10, 0.09),
      rgb(0.38, 0.34, 0.28), rgb(0.95, 0.90, 0.78), rgb(0.14, 0.12, 0.10),
      rgb(0.24, 0.56, 0.34), rgb(0.92, 0.88, 0.78), rgb(0.98, 0.96, 0.88),
-     rgb(0.50, 0.46, 0.37), true}};
+     rgb(0.50, 0.46, 0.37), true},
+    // 8 Focus EQ — the Focus blue-slate panel, warm yellow knobs, LED switches
+    {rgb(0.24, 0.30, 0.46), rgb(0.17, 0.22, 0.36), rgb(0.95, 0.93, 0.86),
+     rgb(0.78, 0.80, 0.86), rgb(0.94, 0.72, 0.22), rgb(0.93, 0.77, 0.28),
+     rgb(0.46, 0.34, 0.08), rgb(0.14, 0.10, 0.03), rgb(0.12, 0.15, 0.24),
+     rgb(0.86, 0.24, 0.16), rgb(0.92, 0.91, 0.86), rgb(1.0, 0.96, 0.90),
+     rgb(0.62, 0.64, 0.68), false},
+    // 9 4K EQ — Suite Channel console face, blue caps, orange accent
+    {rgb(0.20, 0.22, 0.26), rgb(0.10, 0.11, 0.14), rgb(0.84, 0.87, 0.91),
+     rgb(0.48, 0.52, 0.58), rgb(0.90, 0.55, 0.22), rgb(0.20, 0.52, 0.82),
+     rgb(0.07, 0.27, 0.46), rgb(0.92, 0.96, 1.0), rgb(0.15, 0.17, 0.20),
+     rgb(0.90, 0.55, 0.22), rgb(0.72, 0.76, 0.80), rgb(1.0, 1.0, 1.0),
+     rgb(0.38, 0.40, 0.44), false}};
 
 // Suite Channel / Focus style end strip (dark slate, amber ring knobs).
 inline constexpr Skin kStripSkin = {
@@ -404,7 +416,7 @@ inline constexpr BlockDef kCompBlocks[11][5] = {
 
 #define CCS_EQP(i) (P_EQ_BASE + static_cast<uint32_t>(i))
 
-inline constexpr BlockDef kEqBlocks[8][6] = {
+inline constexpr BlockDef kEqBlocks[10][7] = {
     // API 560: ten graphic faders
     {blk("GRAPHIC EQUALISER", 10, CCS_EQP(0), CCS_EQP(1), CCS_EQP(2),
          CCS_EQP(3), CCS_EQP(4), CCS_EQP(5), CCS_EQP(6), CCS_EQP(7),
@@ -447,18 +459,42 @@ inline constexpr BlockDef kEqBlocks[8][6] = {
          CCS_EQP(88)),
      blk("BAND 4", 5, CCS_EQP(89), CCS_EQP(90), CCS_EQP(91), CCS_EQP(92),
          CCS_EQP(93)),
-     blk("FILTERS", 2, CCS_EQP(94), CCS_EQP(95))}};
+     blk("FILTERS", 2, CCS_EQP(94), CCS_EQP(95))},
+    // Focus EQ
+    {blk("VOICING", 2, P_FEQ_TYPE, P_FEQ_ALL),
+     blk("LF", 4, P_FEQ_LF_GAIN, P_FEQ_LF_FREQ, P_FEQ_LF_BELL, P_FEQ_LF_IN),
+     blk("LMF", 5, P_FEQ_LM_GAIN, P_FEQ_LM_FREQ, P_FEQ_LM_Q, P_FEQ_LM_IN,
+         P_FEQ_LM_X3),
+     blk("HMF", 5, P_FEQ_HM_GAIN, P_FEQ_HM_FREQ, P_FEQ_HM_Q, P_FEQ_HM_IN,
+         P_FEQ_HM_X3),
+     blk("HF", 4, P_FEQ_HF_GAIN, P_FEQ_HF_FREQ, P_FEQ_HF_BELL, P_FEQ_HF_IN),
+     blk("PEAK", 4, P_FEQ_PEAK_GAIN, P_FEQ_PEAK_FREQ, P_FEQ_PEAK_IN,
+         P_FEQ_PEAK_X10),
+     blk("FILTERS", 4, P_FEQ_HPF, P_FEQ_LPF, P_FEQ_HPF_X3, P_FEQ_LPF_DIV3)},
+    // 4K EQ (bands reuse the reserved contract slots)
+    {blk("CONSOLE", 3, P_4K_TYPE, P_4K_HPF, P_4K_LPF),
+     blk("LF", 3, P_RES_LF_FREQ, P_RES_LF_GAIN, P_RES_LF_BELL),
+     blk("LMF", 3, P_RES_LM_FREQ, P_RES_LM_GAIN, P_RES_LM_Q),
+     blk("HMF", 3, P_RES_HM_FREQ, P_RES_HM_GAIN, P_RES_HM_Q),
+     blk("HF", 3, P_RES_HF_FREQ, P_RES_HF_GAIN, P_RES_HF_BELL)}};
 
 #undef CCS_EQP
 
-// End-strip blocks in Suite Channel / Focus style (no bay skin).
+// End-strip block in Suite Channel / Focus style (no bay skin).  The input,
+// gate and de-esser controls live in the colour and compressor modules now.
 inline constexpr BlockDef kStripBlocks[] = {
-    blk("INPUT", 3, P_INPUT, P_POLARITY, P_COLOUR_IN),
-    blk("GATE", 3, P_GATE_THRESHOLD, P_GATE_RANGE, P_GATE_RELEASE, P_GATE_HOLD,
-        P_GATE_IN, P_GATE_FAST, P_GATE_MODE),
-    blk("DE-ESSER / THD", 3, P_DEESS_SENS, P_DEESS_MIX, P_DEESS_FREQ,
-        P_DEESS_IN, P_DEESS_LISTEN, P_THD),
     blk("FILTERS / ROUTING", 3, P_HPF, P_LPF, P_EQ_MIX, P_EQ_IN, P_DYN_POST)};
+
+// Blocks added to the bay layouts: the colour module also shows input and
+// the de-esser/THD stage, the compressor module shows the gate at the bottom.
+inline constexpr BlockDef kColourInputBlock =
+    blk("INPUT", 3, P_INPUT, P_POLARITY, P_COLOUR_IN);
+inline constexpr BlockDef kColourDeEssBlock =
+    blk("DE-ESSER / THD", 3, P_DEESS_SENS, P_DEESS_MIX, P_DEESS_FREQ, P_DEESS_IN,
+        P_DEESS_LISTEN, P_THD);
+inline constexpr BlockDef kCompGateBlock =
+    blk("GATE", 4, P_GATE_THRESHOLD, P_GATE_RANGE, P_GATE_RELEASE, P_GATE_HOLD,
+        P_GATE_IN, P_GATE_FAST, P_GATE_MODE);
 
 inline const char* bayControlLabel(int bay, int model, uint32_t param) {
   if (bay == 0) {

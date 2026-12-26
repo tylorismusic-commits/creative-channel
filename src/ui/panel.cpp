@@ -102,8 +102,56 @@ std::string shortCompLabel(const char* raw) {
   return s;
 }
 
+std::string fixedLabel(uint32_t p) {
+  switch (p) {
+    case P_INPUT: return "Input";
+    case P_POLARITY: return "Polarity";
+    case P_COLOUR_IN: return "Colour In";
+    case P_DEESS_SENS: return "Sens";
+    case P_DEESS_MIX: return "Mix";
+    case P_DEESS_FREQ: return "Freq";
+    case P_DEESS_IN: return "De-Ess";
+    case P_DEESS_LISTEN: return "Listen";
+    case P_THD: return "THD";
+    case P_GATE_THRESHOLD: return "Thresh";
+    case P_GATE_RANGE: return "Range";
+    case P_GATE_RELEASE: return "Release";
+    case P_GATE_HOLD: return "Hold";
+    case P_GATE_IN: return "Gate In";
+    case P_GATE_FAST: return "F.Atk";
+    case P_GATE_MODE: return "Mode";
+    default: return spec(p).name ? spec(p).name : "";
+  }
+}
+
 // Concise bay legend for the EQ model controls: "Band 2 Frequency" -> "FREQ".
 std::string shortEqLabel(uint32_t param) {
+  switch (param) {
+    case P_FEQ_TYPE: return "Slope";
+    case P_FEQ_ALL: return "All EQ";
+    case P_FEQ_LF_GAIN: case P_FEQ_LM_GAIN: case P_FEQ_HM_GAIN:
+    case P_FEQ_HF_GAIN: case P_RES_LF_GAIN: case P_RES_LM_GAIN:
+    case P_RES_HM_GAIN: case P_RES_HF_GAIN: return "Gain";
+    case P_FEQ_LF_FREQ: case P_FEQ_LM_FREQ: case P_FEQ_HM_FREQ:
+    case P_FEQ_HF_FREQ: case P_FEQ_PEAK_FREQ: case P_RES_LF_FREQ:
+    case P_RES_LM_FREQ: case P_RES_HM_FREQ: case P_RES_HF_FREQ: return "Freq";
+    case P_FEQ_LM_Q: case P_FEQ_HM_Q: case P_RES_LM_Q: case P_RES_HM_Q:
+      return "Q";
+    case P_FEQ_LF_IN: case P_FEQ_LM_IN: case P_FEQ_HM_IN: case P_FEQ_HF_IN:
+      return "In";
+    case P_FEQ_LF_BELL: case P_FEQ_HF_BELL: case P_RES_LF_BELL:
+    case P_RES_HF_BELL: return "Bell";
+    case P_FEQ_LM_X3: case P_FEQ_HM_X3: return "x3";
+    case P_FEQ_PEAK_GAIN: return "Peak";
+    case P_FEQ_PEAK_IN: return "Peak In";
+    case P_FEQ_PEAK_X10: return "x10";
+    case P_FEQ_HPF: case P_4K_HPF: return "HPF";
+    case P_FEQ_LPF: case P_4K_LPF: return "LPF";
+    case P_FEQ_HPF_X3: return "HPF x3";
+    case P_FEQ_LPF_DIV3: return "LPF /3";
+    case P_4K_TYPE: return "EQ Type";
+    default: break;
+  }
   std::string s = spec(param).name ? spec(param).name : "";
   if (s.rfind("Band ", 0) == 0 && s.size() > 7 && s[5] >= '1' && s[5] <= '4') {
     s = s.substr(7);
@@ -311,10 +359,27 @@ void Panel::rebuildLayout(const Shared& shared, PanelState& state) {
 void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
   const int model = bay == 0 ? shared.colourModel()
                              : (bay == 1 ? shared.compModel() : shared.eqModel());
-  const BlockDef* blocks = bay == 0 ? kColourBlocks[model]
-                                    : (bay == 1 ? kCompBlocks[model]
-                                                : kEqBlocks[model]);
-  const int maxBlocks = bay == 0 ? 4 : (bay == 1 ? 5 : 6);
+  // Dynamic block list: the COLOUR module also carries INPUT and the
+  // DE-ESSER / THD stage; the COMPRESSOR module carries the GATE at the
+  // bottom; the EQUALISER module is just the picked EQ.
+  std::vector<BlockDef> blocks;
+  if (bay == 0) {
+    blocks.push_back(kColourInputBlock);
+    for (int b = 0; b < 4 && kColourBlocks[model][b].title; ++b) {
+      blocks.push_back(kColourBlocks[model][b]);
+    }
+    blocks.push_back(kColourDeEssBlock);
+  } else if (bay == 1) {
+    for (int b = 0; b < 5 && kCompBlocks[model][b].title; ++b) {
+      blocks.push_back(kCompBlocks[model][b]);
+    }
+    blocks.push_back(kCompGateBlock);
+  } else {
+    for (int b = 0; b < 7 && kEqBlocks[model][b].title; ++b) {
+      blocks.push_back(kEqBlocks[model][b]);
+    }
+  }
+  const int maxBlocks = static_cast<int>(blocks.size());
 
   // Nameplate is the picker.
   Cell pick;
@@ -331,18 +396,6 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
   const double innerW = box.w - 20.0;
   const bool faderMode = (bay == 2 && model == 0);  // API 560 graphic faders
 
-  int totalRows = 0;
-  int titleCount = 0;
-  for (int b = 0; b < maxBlocks && blocks[b].title; ++b) {
-    const BlockDef& blk = blocks[b];
-    totalRows += (blk.n + blk.cols - 1) / blk.cols;
-    if (blk.title[0]) ++titleCount;
-  }
-  int blockCount = 0;
-  for (int b = 0; b < maxBlocks && blocks[b].title; ++b) ++blockCount;
-  const double gapH = blockCount > 1 ? (blockCount - 1) * 6.0 : 0.0;
-  const double titleH = titleCount * 18.0;
-  const double avail = bodyBottom - bodyTop - titleH - gapH - totalRows * 2.0;
   if (faderMode) {
     // API 560: ten horizontal band sliders stacked down the module.
     Caption cap;
@@ -368,14 +421,24 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
     return;
   }
 
-  const double maxCell = bay == 0 ? 118.0 : (bay == 1 ? 98.0 : 86.0);
-  double cellH = std::clamp(avail / std::max(1, totalRows), 40.0, maxCell);
-  double used = titleH + gapH + totalRows * (cellH + 2.0);
+  int totalRows = 0;
+  int titleCount = 0;
+  for (int b = 0; b < maxBlocks; ++b) {
+    const BlockDef& blk = blocks[static_cast<size_t>(b)];
+    totalRows += (blk.n + blk.cols - 1) / blk.cols;
+    if (blk.title[0]) ++titleCount;
+  }
+  const double gapH = maxBlocks > 1 ? (maxBlocks - 1) * 5.0 : 0.0;
+  const double titleH = titleCount * 17.0;
+  const double avail = bodyBottom - bodyTop - titleH - gapH - totalRows * 2.0;
+  const double maxCell = bay == 0 ? 104.0 : (bay == 1 ? 92.0 : 86.0);
+  const double cellH = std::clamp(avail / std::max(1, totalRows), 32.0, maxCell);
+  const double used = titleH + gapH + totalRows * (cellH + 2.0);
   double cursor = bodyTop + std::max(0.0, (bodyBottom - bodyTop - used) * 0.5);
 
-  for (int b = 0; b < maxBlocks && blocks[b].title; ++b) {
-    const BlockDef& blk = blocks[b];
-    if (b > 0) cursor += 6.0;
+  for (int b = 0; b < maxBlocks; ++b) {
+    const BlockDef& blk = blocks[static_cast<size_t>(b)];
+    if (b > 0) cursor += 5.0;
     if (blk.title[0]) {
       Caption cap;
       cap.r = {innerX, cursor + 1, innerW, 13};
@@ -384,7 +447,7 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
       cap.size = 8.0;
       cap.align = 0;
       impl_->captions.push_back(cap);
-      cursor += 18.0;
+      cursor += 17.0;
     }
     const int rows = (blk.n + blk.cols - 1) / blk.cols;
     const double cellW = innerW / blk.cols;
@@ -398,12 +461,23 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
         c.param = param;
         c.bay = bay;
         c.style = model;
-        impl_->labelStore.push_back(
-            bay == 2 ? shortEqLabel(param)
-                     : (bay == 1 ? shortCompLabel(
-                                       bayControlLabel(bay, model, param))
-                                 : std::string(
-                                       bayControlLabel(bay, model, param))));
+        std::string lab;
+        if (bay == 2) {
+          lab = shortEqLabel(param);
+        } else if (bay == 1) {
+          const bool gateFixed =
+              param == P_GATE_HOLD ||
+              (param >= P_GATE_IN && param <= P_GATE_MODE);
+          lab = gateFixed ? fixedLabel(param)
+                          : shortCompLabel(bayControlLabel(bay, model, param));
+        } else {
+          const bool fixed = (param == P_INPUT || param == P_POLARITY ||
+                              param == P_COLOUR_IN ||
+                              (param >= P_DEESS_IN && param <= P_THD));
+          lab = fixed ? fixedLabel(param)
+                      : std::string(bayControlLabel(bay, model, param));
+        }
+        impl_->labelStore.push_back(lab);
         c.label = impl_->labelStore.back().c_str();
         c.kind = kindFor(param);
         if (param == P_COLOR_AMOUNT && bay == 0 && model == 5) {
@@ -1153,23 +1227,27 @@ void Panel::drawStrip(cairo_t* cr, const Shared& shared, PanelState& state) {
 }
 
 void Panel::drawMeters(cairo_t* cr, const Rect& r, const Shared& shared) {
-  if (r.w <= 4.0 || r.h < 30.0) return;
+  if (r.w <= 4.0 || r.h < 40.0) return;
   cairo_new_path(cr);
   const Rgb legendDim = kStripSkin.legendDim;
   const float outL = shared.outPeakLDb.load(std::memory_order_relaxed);
   const float outR = shared.outPeakRDb.load(std::memory_order_relaxed);
-  const double top = r.y + 2.0;
-  const double bottom = r.y + r.h - 2.0;
-  // Stereo LED ladder.
-  const int kSeg = 16;
-  const double segH = (bottom - top) / kSeg;
-  auto ledBar = [&](double bx, float db) {
-    for (int i = 0; i < kSeg; ++i) {
+  const float comp = shared.compGrDb.load(std::memory_order_relaxed);
+  const float gate = shared.gateGrDb.load(std::memory_order_relaxed);
+  const float deess = shared.deessGrDb.load(std::memory_order_relaxed);
+  const double top = r.y + 6.0;
+  const double bottom = r.y + r.h - 16.0;
+  const double H = bottom - top;
+  const int segs = std::clamp(static_cast<int>(H / 9.0), 14, 56);
+  const double segH = H / segs;
+  // Peak LED ladder bars (green / amber / red by level).
+  auto peakBar = [&](double bx, float db) {
+    for (int i = 0; i < segs; ++i) {
       const double sy = bottom - (i + 1) * segH;
-      const double segDb = -60.0 + 72.0 * (i + 1) / kSeg;
+      const double segDb = -60.0 + 72.0 * (i + 1) / segs;
       const bool lit = db >= segDb;
       cairo_new_path(cr);
-      roundRect(cr, bx, sy + 0.8, 9.0, segH - 1.6, 1.2);
+      roundRect(cr, bx, sy + 0.8, 11.0, segH - 1.6, 1.2);
       if (lit) {
         if (segDb >= -1.0) setRgb(cr, rgb(0.96, 0.30, 0.22), 0.98);
         else if (segDb >= -6.0) setRgb(cr, rgb(0.96, 0.78, 0.25), 0.98);
@@ -1180,53 +1258,44 @@ void Panel::drawMeters(cairo_t* cr, const Rect& r, const Shared& shared) {
       cairo_fill(cr);
     }
   };
-  ledBar(r.x, outL);
-  ledBar(r.x + 11.0, outR);
+  // Gain-reduction LED bars (single colour, lit from the bottom).
+  auto grBar = [&](double bx, float db, float full, Rgb col) {
+    const double f = clamp01(db / full);
+    for (int i = 0; i < segs; ++i) {
+      const double sy = bottom - (i + 1) * segH;
+      const bool lit = f >= static_cast<double>(i + 1) / segs;
+      cairo_new_path(cr);
+      roundRect(cr, bx, sy + 0.8, 11.0, segH - 1.6, 1.2);
+      if (lit) setRgb(cr, col, 0.95);
+      else setRgb(cr, rgb(0.07, 0.08, 0.09), 0.9);
+      cairo_fill(cr);
+    }
+  };
+  peakBar(r.x, outL);
+  peakBar(r.x + 14.0, outR);
+  // Output ladder scale marks.
   for (double mark : {0.0, -12.0, -24.0, -48.0}) {
     const double f = (mark + 60.0) / 72.0;
-    const double ly = bottom - f * (bottom - top);
+    const double ly = bottom - f * H;
     cairo_new_path(cr);
-    cairo_move_to(cr, r.x + 20.0, ly);
-    cairo_line_to(cr, r.x + 23.0, ly);
+    cairo_move_to(cr, r.x + 25.0, ly);
+    cairo_line_to(cr, r.x + 28.0, ly);
     setRgb(cr, rgb(1, 1, 1), 0.30);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
     char lbl[12];
     std::snprintf(lbl, sizeof(lbl), "%.0f", mark);
-    text(cr, impl_->font, r.x + 24.0, ly + 2.3, 6.2, legendDim, lbl, 2);
+    text(cr, impl_->font, r.x + 29.0, ly + 2.3, 6.2, legendDim, lbl, 2);
   }
-  // GR LED bars: COMP / GATE / DE-ESS.
-  const float comp = shared.compGrDb.load(std::memory_order_relaxed);
-  const float gate = shared.gateGrDb.load(std::memory_order_relaxed);
-  const float deess = shared.deessGrDb.load(std::memory_order_relaxed);
-  const struct {
-    const char* label;
-    float v;
-    float full;
-    Rgb col;
-  } grs[3] = {{"COMP", comp, 20.0f, rgb(0.96, 0.62, 0.20)},
-              {"GATE", gate, 40.0f, rgb(0.35, 0.84, 0.42)},
-              {"DE-ESS", deess, 24.0f, rgb(0.35, 0.62, 0.92)}};
-  const double gx = r.x + 44.0;
-  const double gw = r.x + r.w - gx;
-  const double gh = (bottom - top) / 3.0;
-  for (int g = 0; g < 3; ++g) {
-    const double y = top + g * gh;
-    text(cr, impl_->font, gx, y + 8.0, 6.4, legendDim, grs[g].label, 2);
-    const double barY = y + 11.0;
-    const double barH = std::clamp(gh - 18.0, 5.0, 9.0);
-    cairo_new_path(cr);
-    roundRect(cr, gx, barY, gw, barH, 2.0);
-    setRgb(cr, rgb(0.055, 0.065, 0.08));
-    cairo_fill(cr);
-    const double fr = clamp01(grs[g].v / grs[g].full);
-    if (fr > 0.01) {
-      cairo_new_path(cr);
-      roundRect(cr, gx, barY, gw * fr, barH, 2.0);
-      setRgb(cr, grs[g].col);
-      cairo_fill(cr);
-    }
-  }
+  // Output GR LED ladders: COMP / GATE / DE-ESS.
+  const double grX = r.x + 48.0;
+  grBar(grX, comp, 20.0f, rgb(0.96, 0.62, 0.20));
+  grBar(grX + 15.0, gate, 40.0f, rgb(0.35, 0.84, 0.42));
+  grBar(grX + 30.0, deess, 24.0f, rgb(0.35, 0.62, 0.92));
+  text(cr, impl_->font, r.x + 12.5, r.y + r.h - 4.0, 6.4, legendDim, "OUT", 0);
+  text(cr, impl_->font, grX + 5.5, r.y + r.h - 4.0, 5.8, legendDim, "CMP", 0);
+  text(cr, impl_->font, grX + 20.5, r.y + r.h - 4.0, 5.8, legendDim, "GAT", 0);
+  text(cr, impl_->font, grX + 35.5, r.y + r.h - 4.0, 5.8, legendDim, "DES", 0);
 }
 
 void Panel::drawPickerSheet(cairo_t* cr, const Shared& shared,

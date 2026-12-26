@@ -61,6 +61,8 @@ enum class EqModel : int {
   Neve88R,
   Api550A,
   MassivePassive,
+  FocusEq,
+  Eq4k,
   Count
 };
 
@@ -68,11 +70,13 @@ inline constexpr int kEqModelCount = static_cast<int>(EqModel::Count);
 
 inline constexpr const char* kEqModelNames[] = {
     "API 560", "Pultec EQP-1A", "SSL 4000 G", "Neve 1073",
-    "Maag EQ4", "Neve 88R", "API 550A", "Massive Passive"};
+    "Maag EQ4", "Neve 88R", "API 550A", "Massive Passive",
+    "Focus EQ", "4K EQ"};
 
 inline constexpr const char* kEqModelSources[] = {
     "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite",
-    "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite"};
+    "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite",
+    "Suite Channel Focus", "Suite Channel"};
 
 inline constexpr const char* kEqModelNotes[] = {
     "10-band graphic EQ, proportional Q",
@@ -82,7 +86,9 @@ inline constexpr const char* kEqModelNotes[] = {
     "5 fixed bands plus AIR BAND shelf",
     "4-band parametric with HPF/LPF",
     "3-band stepped proportional-Q EQ",
-    "4-band parallel passive EQ with HPF/LPF"};
+    "4-band parallel passive EQ with HPF/LPF",
+    "ISA-voiced 4-band EQ with Peak filter",
+    "Dusk console EQ, Brown / Black voicings"};
 
 enum class ColourModel : int {
   Valve = 0,

@@ -1,10 +1,11 @@
 // Creative Channel Suite — EQ section
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Eight EQ models from EQ Suite.  One pinned eqs::Engine per model, each with
-// its internal oversampler off (the strip's oversampler wraps the whole
-// chain), so model changes crossfade over 10 ms and the parameter mapping is
-// the same table EQ Suite itself uses.
+// Ten EQ models: EQ Suite's eight (one pinned eqs::Engine per model), the
+// Focus Channel equaliser and the Suite Channel 4K EQ.  Each model keeps its
+// own instance and the section crossfades over 10 ms on a picker change.  The
+// strip-wide oversampler is outside, so every model runs its internal
+// oversampler off (eqs engines at factor 1, Focus EQ / 4K at mode 0).
 #pragma once
 
 #include <algorithm>
@@ -14,6 +15,8 @@
 #include <memory>
 
 #include "../../third_party/suite-pool/eq/dsp/engine.hpp"
+#include "../../third_party/suite-pool/focus/focus_eq.hpp"
+#include "../../third_party/suite-pool/suite-channel/dsp/eq4k.hpp"
 #include "../params.hpp"
 
 namespace ccs {
@@ -21,32 +24,44 @@ namespace ccs {
 class EqSection {
 public:
   static constexpr int kChunk = 1024;
+  static constexpr int kEqSuiteModels = 8;
+  static constexpr int kModelCount = 10;
+  static constexpr int kFocusModel = 8;
+  static constexpr int k4kModel = 9;
 
   void prepare(float sampleRate) noexcept {
     rate_ = sampleRate > 0.0f ? sampleRate : 48000.0f;
     if (!engines_) {
-      engines_ = std::make_unique<eqs::Engine[]>(8);
+      engines_ = std::make_unique<eqs::Engine[]>(kEqSuiteModels);
     }
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < kEqSuiteModels; ++i) {
       engines_[i].prepare(rate_, 0.0f);  // Off: strip oversampler is outside
     }
+    focusEq_.prepare(rate_, 1024, 0);
+    eq4k_.prepare(rate_, 1024, 0);
     fadeStep_ = 1.0f / std::max(1.0f, 0.010f * rate_);
+    enableSmooth_.setTime(10.0f, rate_);
+    mixSmooth_.setTime(10.0f, rate_);
     active_ = -1;
     prev_ = -1;
     fade_ = 1.0f;
+    primed_ = false;
   }
 
   void reset() noexcept {
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < kEqSuiteModels; ++i) {
       engines_[i].reset();
     }
+    focusEq_.reset();
+    eq4k_.reset();
     prev_ = -1;
     fade_ = 1.0f;
+    primed_ = false;
   }
 
   void setControls(const Shared& s) noexcept {
     s_ = &s;
-    const int next = s.eqModel();
+    const int next = std::clamp(s.eqModel(), 0, kModelCount - 1);
     if (active_ < 0) {
       active_ = next;
       prev_ = -1;
@@ -55,10 +70,19 @@ public:
       prev_ = active_;
       active_ = next;
       fade_ = 0.0f;
-      engines_[next].reset();
+      resetModel(next);
     }
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < kEqSuiteModels; ++i) {
       engines_[i].setControls(makeEqControls(s, i));
+    }
+    focusEq_.setControls(makeFocusEqControls(s));
+    eq4k_.setControls(make4kControls(s));
+    enableSmooth_.setTarget(s.get(P_EQ_IN) > 0.5 ? 1.0f : 0.0f);
+    mixSmooth_.setTarget(static_cast<float>(s.get(P_EQ_MIX)));
+    if (!primed_) {
+      primed_ = true;
+      enableSmooth_.snap();
+      mixSmooth_.snap();
     }
   }
 
@@ -70,17 +94,14 @@ public:
       const int n = std::min(kChunk, frames - start);
       float* l = left + start;
       float* r = right + start;
-      eqs::Meters m;
       if (prev_ < 0 || fade_ >= 0.9999f) {
-        engines_[active_].process(l, r, n, m);
+        processModel(active_, l, r, n);
         continue;
       }
       std::memcpy(scratchL_.data(), l, sizeof(float) * static_cast<size_t>(n));
       std::memcpy(scratchR_.data(), r, sizeof(float) * static_cast<size_t>(n));
-      eqs::Meters ma;
-      eqs::Meters mp;
-      engines_[active_].process(l, r, n, ma);
-      engines_[prev_].process(scratchL_.data(), scratchR_.data(), n, mp);
+      processModel(active_, l, r, n);
+      processModel(prev_, scratchL_.data(), scratchR_.data(), n);
       for (int i = 0; i < n; ++i) {
         const float f = fade_;
         fade_ = std::min(1.0f, fade_ + fadeStep_);
@@ -94,6 +115,101 @@ public:
   }
 
 private:
+  void resetModel(int model) noexcept {
+    if (model < kEqSuiteModels) {
+      engines_[model].reset();
+    } else if (model == kFocusModel) {
+      focusEq_.reset();
+    } else {
+      eq4k_.reset();
+    }
+  }
+
+  void processModel(int model, float* l, float* r, int n) noexcept {
+    if (model < kEqSuiteModels) {
+      eqs::Meters m;
+      engines_[model].process(l, r, n, m);
+      return;
+    }
+    // Focus EQ and 4K EQ do not carry their own wet/dry bypass, so EQ IN and
+    // EQ MIX are applied here with the same smoothing as the EQ Suite engine.
+    std::memcpy(dryL_.data(), l, sizeof(float) * static_cast<size_t>(n));
+    std::memcpy(dryR_.data(), r, sizeof(float) * static_cast<size_t>(n));
+    if (model == kFocusModel) {
+      focusEq_.processBlock(l, r, n);
+    } else {
+      eq4k_.processBlock(l, r, n);
+    }
+    for (int i = 0; i < n; ++i) {
+      const float en = enableSmooth_.next();
+      const float mix = mixSmooth_.next();
+      const float wet = en * mix;
+      l[i] = dryL_[i] + wet * (l[i] - dryL_[i]);
+      r[i] = dryR_[i] + wet * (r[i] - dryR_[i]);
+    }
+  }
+
+  static suite::Controls makeFocusEqControls(const Shared& s) noexcept {
+    suite::Controls c;
+    const auto v = [&s](uint32_t p) {
+      return static_cast<float>(s.get(p));
+    };
+    c.eqType = static_cast<int>(std::lround(s.get(P_FEQ_TYPE)));
+    c.allEq = s.get(P_FEQ_ALL) > 0.5;
+    c.lfIn = s.get(P_FEQ_LF_IN) > 0.5;
+    c.lfGain = v(P_FEQ_LF_GAIN);
+    c.lfFreq = v(P_FEQ_LF_FREQ);
+    c.lfBell = s.get(P_FEQ_LF_BELL) > 0.5;
+    c.lmIn = s.get(P_FEQ_LM_IN) > 0.5;
+    c.lmGain = v(P_FEQ_LM_GAIN);
+    c.lmFreq = v(P_FEQ_LM_FREQ);
+    c.lmQ = v(P_FEQ_LM_Q);
+    c.lmX3 = s.get(P_FEQ_LM_X3) > 0.5;
+    c.hmIn = s.get(P_FEQ_HM_IN) > 0.5;
+    c.hmGain = v(P_FEQ_HM_GAIN);
+    c.hmFreq = v(P_FEQ_HM_FREQ);
+    c.hmQ = v(P_FEQ_HM_Q);
+    c.hmX3 = s.get(P_FEQ_HM_X3) > 0.5;
+    c.hfIn = s.get(P_FEQ_HF_IN) > 0.5;
+    c.hfGain = v(P_FEQ_HF_GAIN);
+    c.hfFreq = v(P_FEQ_HF_FREQ);
+    c.hfBell = s.get(P_FEQ_HF_BELL) > 0.5;
+    c.peakIn = s.get(P_FEQ_PEAK_IN) > 0.5;
+    c.peakGain = v(P_FEQ_PEAK_GAIN);
+    c.peakFreq = v(P_FEQ_PEAK_FREQ);
+    c.peakX10 = s.get(P_FEQ_PEAK_X10) > 0.5;
+    c.hpf = v(P_FEQ_HPF);
+    c.lpf = v(P_FEQ_LPF);
+    c.hpfX3 = s.get(P_FEQ_HPF_X3) > 0.5;
+    c.lpfDiv3 = s.get(P_FEQ_LPF_DIV3) > 0.5;
+    return c;
+  }
+
+  static sch::Controls make4kControls(const Shared& s) noexcept {
+    sch::Controls c;
+    const auto v = [&s](uint32_t p) {
+      return static_cast<float>(s.get(p));
+    };
+    c.eqType = static_cast<int>(std::lround(s.get(P_4K_TYPE)));
+    c.eqIn = s.get(P_EQ_IN) > 0.5;
+    c.hpf = v(P_4K_HPF);
+    c.lpf = v(P_4K_LPF);
+    c.lfGain = v(P_RES_LF_GAIN);
+    c.lfFreq = v(P_RES_LF_FREQ);
+    c.lfBell = s.get(P_RES_LF_BELL) > 0.5;
+    c.lmGain = v(P_RES_LM_GAIN);
+    c.lmFreq = v(P_RES_LM_FREQ);
+    c.lmQ = v(P_RES_LM_Q);
+    c.hmGain = v(P_RES_HM_GAIN);
+    c.hmFreq = v(P_RES_HM_FREQ);
+    c.hmQ = v(P_RES_HM_Q);
+    c.hfGain = v(P_RES_HF_GAIN);
+    c.hfFreq = v(P_RES_HF_FREQ);
+    c.hfBell = s.get(P_RES_HF_BELL) > 0.5;
+    c.oversample = 0.0f;  // strip-wide oversampler is outside
+    return c;
+  }
+
   static eqs::Controls makeEqControls(const Shared& s, int model) noexcept {
     eqs::Controls c;
     c.model = model;
@@ -194,12 +310,19 @@ private:
   const Shared* s_ = nullptr;
   float rate_ = 48000.0f;
   std::unique_ptr<eqs::Engine[]> engines_;
+  suite::FocusEq focusEq_;
+  sch::Eq4k eq4k_;
   int active_ = -1;
   int prev_ = -1;
   float fade_ = 1.0f;
   float fadeStep_ = 0.001f;
+  bool primed_ = false;
+  hdsp::Smoothed enableSmooth_;
+  hdsp::Smoothed mixSmooth_;
   std::array<float, kChunk> scratchL_{};
   std::array<float, kChunk> scratchR_{};
+  std::array<float, kChunk> dryL_{};
+  std::array<float, kChunk> dryR_{};
 };
 
 } // namespace ccs

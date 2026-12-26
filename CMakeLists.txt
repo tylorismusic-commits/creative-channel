@@ -45,7 +45,10 @@ add_library(ccs_sources INTERFACE)
 target_include_directories(ccs_sources INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
   "${HEARTH_DSP_DIR}/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dusk-4k"
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/suite-pool/eq")
+# Dusk 4K EQ core (vendored from Suite Channel; GPL-3.0, see PROVENANCE.txt).
+set(CCS_DSP_SOURCES third_party/dusk-4k/FourKEQDSP.cpp)
 
 # Cairo editor panel shared by the CLAP editor, the LV2 UI and previews.
 add_library(ccs_panel STATIC src/ui/panel.cpp)
@@ -59,7 +62,8 @@ file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/"
      DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/CreativeChannelSuite.resources")
 
 # ----------------------------------------------------------------- CLAP ----
-add_library(creative_channel MODULE src/clap/creative_channel_clap.cpp)
+add_library(creative_channel MODULE src/clap/creative_channel_clap.cpp
+  ${CCS_DSP_SOURCES})
 target_link_libraries(creative_channel PRIVATE
   ccs_panel PkgConfig::X11 Threads::Threads ${CMAKE_DL_LIBS})
 target_include_directories(creative_channel PRIVATE
@@ -72,7 +76,8 @@ set_target_properties(creative_channel PROPERTIES
   VISIBILITY_INLINES_HIDDEN YES)
 
 # ------------------------------------------------------------------ LV2 ----
-add_library(creative_channel_lv2 MODULE src/creative_channel_lv2.cpp)
+add_library(creative_channel_lv2 MODULE src/creative_channel_lv2.cpp
+  ${CCS_DSP_SOURCES})
 target_link_libraries(creative_channel_lv2 PRIVATE ccs_sources PkgConfig::LV2)
 set_target_properties(creative_channel_lv2 PROPERTIES
   PREFIX "" OUTPUT_NAME "creative_channel" SUFFIX ".so"
@@ -100,7 +105,7 @@ add_executable(ccs_peer_test test/peer_test.cpp)
 target_include_directories(ccs_peer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME ccs_peer COMMAND ccs_peer_test)
 
-add_executable(ccs_dsp_test test/test_dsp.cpp)
+add_executable(ccs_dsp_test test/test_dsp.cpp ${CCS_DSP_SOURCES})
 target_link_libraries(ccs_dsp_test PRIVATE ccs_sources)
 target_compile_options(ccs_dsp_test PRIVATE -O2 -Wall -Wextra)
 add_test(NAME ccs_dsp COMMAND ccs_dsp_test)

@@ -19,6 +19,7 @@
 
 #include "../third_party/suite-pool/eq/value_text.hpp"
 #include "../third_party/suite-pool/focus/controls.hpp"
+#include "../third_party/suite-pool/suite-channel/dsp/controls.hpp"
 #include "params.hpp"
 #include "dsp/pool.hpp"
 
@@ -343,8 +344,74 @@ inline std::string formatParamValue(const Shared& s, uint32_t id,
       break;
   }
 
+  // 4K EQ bands (reserved contract slots) and extra controls.
+  switch (id) {
+    case P_RES_LF_GAIN:
+    case P_RES_LM_GAIN:
+    case P_RES_HM_GAIN:
+    case P_RES_HF_GAIN:
+      return fmtDbSigned(sch::bandGainDb(static_cast<float>(value)));
+    case P_RES_LF_FREQ:
+      return fmtHz(sch::lfHz(static_cast<float>(value)));
+    case P_RES_LM_FREQ:
+      return fmtHz(sch::lmHz(static_cast<float>(value)));
+    case P_RES_HM_FREQ:
+      return fmtHz(sch::hmHz(static_cast<float>(value)));
+    case P_RES_HF_FREQ:
+      return fmtHz(sch::hfHz(static_cast<float>(value)));
+    case P_RES_LM_Q:
+    case P_RES_HM_Q:
+      std::snprintf(buf, sizeof(buf), "%.2f",
+                    sch::bandQ(static_cast<float>(value)));
+      return buf;
+    case P_4K_HPF:
+      return value <= 0.001
+                 ? "Off"
+                 : fmtHz(sch::hpfHz(static_cast<float>(value)));
+    case P_4K_LPF:
+      return value <= 0.001
+                 ? "Off"
+                 : fmtHz(sch::lpfHz(static_cast<float>(value)));
+    case P_FEQ_LF_GAIN:
+    case P_FEQ_LM_GAIN:
+    case P_FEQ_HM_GAIN:
+    case P_FEQ_HF_GAIN:
+    case P_FEQ_PEAK_GAIN:
+      return fmtDbSigned(suite::bandGainDb(static_cast<float>(value)));
+    case P_FEQ_LF_FREQ:
+      return fmtHz(suite::lfHz(static_cast<float>(value)));
+    case P_FEQ_LM_FREQ:
+      return fmtHz(suite::focusLmHz(static_cast<float>(value),
+                                    s.get(P_FEQ_LM_X3) > 0.5));
+    case P_FEQ_HM_FREQ:
+      return fmtHz(suite::focusHmHz(static_cast<float>(value),
+                                    s.get(P_FEQ_HM_X3) > 0.5));
+    case P_FEQ_HF_FREQ:
+      return fmtHz(suite::hfHz(static_cast<float>(value)));
+    case P_FEQ_LM_Q:
+    case P_FEQ_HM_Q:
+      std::snprintf(buf, sizeof(buf), "%.2f",
+                    suite::bandQ(static_cast<float>(value)));
+      return buf;
+    case P_FEQ_PEAK_FREQ:
+      return fmtHz(suite::focusPeakHz(static_cast<float>(value),
+                                      s.get(P_FEQ_PEAK_X10) > 0.5));
+    case P_FEQ_HPF:
+      return value <= 0.001
+                 ? "Off"
+                 : fmtHz(suite::focusHpfHz(static_cast<float>(value),
+                                           s.get(P_FEQ_HPF_X3) > 0.5));
+    case P_FEQ_LPF:
+      return value <= 0.001
+                 ? "Off"
+                 : fmtHz(suite::focusLpfHz(static_cast<float>(value),
+                                           s.get(P_FEQ_LPF_DIV3) > 0.5));
+    default:
+      break;
+  }
+
   // Colour block extras.
-  if (id >= P_COL_BASE && id < P_COUNT) {
+  if (id >= P_COL_BASE && id < static_cast<uint32_t>(P_FEQ_BASE)) {
     if (id == P_COL_TAPEHEAD_TRIM) {
       std::snprintf(buf, sizeof(buf), "%+.1f dB",
                     -21.0 + 21.0 * std::clamp(value, 0.0, 1.0));
@@ -490,6 +557,14 @@ inline bool parseParamValue(const Shared& s, uint32_t id,
   }
   // dB-like normalised parameters.
   const bool hasDb = low.find("db") != std::string::npos;
+  if (hasDb && (id == P_RES_LF_GAIN || id == P_RES_LM_GAIN ||
+                id == P_RES_HM_GAIN || id == P_RES_HF_GAIN ||
+                id == P_FEQ_LF_GAIN || id == P_FEQ_LM_GAIN ||
+                id == P_FEQ_HM_GAIN || id == P_FEQ_HF_GAIN ||
+                id == P_FEQ_PEAK_GAIN)) {
+    *value = snapParamValue(id, std::clamp((num + 15.0f) / 30.0f, 0.0f, 1.0f));
+    return true;
+  }
   if (id == P_INPUT && hasDb) {
     *value = snapParamValue(id, (num + 18.0f) / 36.0f);
     return true;

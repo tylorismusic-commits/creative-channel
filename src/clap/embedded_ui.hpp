@@ -344,26 +344,22 @@ private:
   }
 
   void drawSections(cairo_t* cr, const Shared& shared) {
-    for (const embed::Section& s : layout_.sections) {
+    for (const embed::Section& sec : layout_.sections) {
       const ui::Skin* baySkin = nullptr;
-      if (std::strcmp(s.title, "INPUT / COLOUR") == 0) {
-        baySkin = &ui::colourSkin(shared.colourModel());
-      } else if (std::strcmp(s.title, "COMPRESSOR") == 0) {
-        baySkin = &ui::compSkin(shared.compModel());
-      } else if (std::strcmp(s.title, "EQUALISER") == 0) {
-        baySkin = &ui::eqSkin(shared.eqModel());
-      }
-      embed_detail::roundRect(cr, s.x, s.y, s.w, s.h, 5.0);
+      if (sec.skin == 0) baySkin = &ui::colourSkin(shared.colourModel());
+      else if (sec.skin == 1) baySkin = &ui::compSkin(shared.compModel());
+      else if (sec.skin == 2) baySkin = &ui::eqSkin(shared.eqModel());
+      embed_detail::roundRect(cr, sec.x, sec.y, sec.w, sec.h, 5.0);
       embed_detail::Rgb top = embed_detail::kBoxHi;
       embed_detail::Rgb bot = embed_detail::kBox;
       embed_detail::Rgb title = embed_detail::kAccent;
       if (baySkin) {
-        top = embed_detail::mix(top, embed_detail::toRgb(baySkin->bodyTop), 0.6);
-        bot = embed_detail::mix(bot, embed_detail::toRgb(baySkin->bodyBottom), 0.6);
+        top = embed_detail::mix(top, embed_detail::toRgb(baySkin->bodyTop), 0.62);
+        bot = embed_detail::mix(bot, embed_detail::toRgb(baySkin->bodyBottom), 0.62);
         title = embed_detail::toRgb(baySkin->lightFace ? baySkin->legend
                                                        : baySkin->accent);
       }
-      cairo_pattern_t* pat = cairo_pattern_create_linear(0, s.y, 0, s.y + s.h);
+      cairo_pattern_t* pat = cairo_pattern_create_linear(0, sec.y, 0, sec.y + sec.h);
       cairo_pattern_add_color_stop_rgb(pat, 0.0, top.r, top.g, top.b);
       cairo_pattern_add_color_stop_rgb(pat, 1.0, bot.r, bot.g, bot.b);
       cairo_set_source(cr, pat);
@@ -372,8 +368,9 @@ private:
       embed_detail::setRgb(cr, embed_detail::kEdge, 0.85);
       cairo_set_line_width(cr, 1.0);
       cairo_stroke(cr);
-      embed_detail::text(cr, font_, s.x + 6.0, s.y + 11.5,
-                         std::clamp(viewW_ * 0.032, 7.5, 10.0), title, s.title, 2);
+      embed_detail::text(cr, font_, sec.x + 6.0, sec.y + 11.5,
+                         std::clamp(viewW_ * 0.032, 7.5, 10.0), title,
+                         sec.title, 2);
     }
   }
 
@@ -401,7 +398,7 @@ private:
         (v - s.min) / std::max(1e-9, s.max - s.min));
     const std::string val = formatParamValue(shared, param, v);
     const std::string lab =
-        embed_detail::upper(c.label ? c.label : s.name);
+        embed_detail::upper(c.label.empty() ? s.name : c.label);
     const ui::Skin& sk = embed_detail::skinForCell(c, shared);
     const embed_detail::Rgb legend = embed_detail::toRgb(sk.legend);
     const embed_detail::Rgb dim = embed_detail::toRgb(sk.legendDim);
@@ -441,16 +438,32 @@ private:
     cairo_new_path(cr);
     const double a0 = 135.0 * embed_detail::kPi / 180.0;
     const double a1 = 405.0 * embed_detail::kPi / 180.0;
-    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-    cairo_set_line_width(cr, std::max(2.2, r * 0.24));
-    cairo_arc(cr, cx, cy, r, a0, a1);
-    embed_detail::setRgb(
-        cr, embed_detail::mix(embed_detail::toRgb(sk.bodyBottom),
-                              {0.0, 0.0, 0.0}, 0.4), 0.95);
-    cairo_stroke(cr);
-    cairo_arc(cr, cx, cy, r, a0, a0 + (a1 - a0) * frac);
-    embed_detail::setRgb(cr, embed_detail::toRgb(sk.accent));
-    cairo_stroke(cr);
+    const embed_detail::Rgb legendDim = embed_detail::toRgb(sk.legendDim);
+    // Scale tick ring, as on the editor and source hardware panels.
+    embed_detail::setRgb(cr, legendDim, 0.55);
+    cairo_set_line_width(cr, 1.0);
+    for (int i = 0; i <= 10; ++i) {
+      const double a = a0 + (a1 - a0) * i / 10.0;
+      cairo_move_to(cr, cx + std::cos(a) * r * 1.12, cy + std::sin(a) * r * 1.12);
+      cairo_line_to(cr, cx + std::cos(a) * r * 1.24, cy + std::sin(a) * r * 1.24);
+      cairo_stroke(cr);
+    }
+    // Drop shadow then dark skirt.
+    cairo_new_path(cr);
+    cairo_arc(cr, cx + 0.5, cy + 1.5, r * 1.02, 0, 2 * embed_detail::kPi);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.22);
+    cairo_fill(cr);
+    const embed_detail::Rgb skirt = embed_detail::mix(
+        embed_detail::toRgb(sk.bodyBottom), {0.02, 0.02, 0.03}, 0.45);
+    cairo_pattern_t* body = cairo_pattern_create_linear(0, cy - r, 0, cy + r);
+    const auto sTop = embed_detail::mix(skirt, {1, 1, 1}, 0.16);
+    const auto sBot = embed_detail::mix(skirt, {0, 0, 0}, 0.30);
+    cairo_pattern_add_color_stop_rgb(body, 0.0, sTop.r, sTop.g, sTop.b);
+    cairo_pattern_add_color_stop_rgb(body, 1.0, sBot.r, sBot.g, sBot.b);
+    cairo_arc(cr, cx, cy, r, 0, 2 * embed_detail::kPi);
+    cairo_set_source(cr, body);
+    cairo_fill(cr);
+    cairo_pattern_destroy(body);
     const embed_detail::Rgb cap = embed_detail::toRgb(sk.knobCap);
     cairo_pattern_t* pat = cairo_pattern_create_radial(
         cx - r * 0.3, cy - r * 0.35, r * 0.12, cx, cy, r * 0.84);
@@ -484,22 +497,20 @@ private:
     bool lit = false;
     bool accentText = false;
     if (c.picker) {
-      textStr = std::string(c.label) + ": " +
+      textStr = c.label + ": " +
                 embed_detail::pickerCurrentName(shared, c.bay);
       accentText = true;
     } else if (embed_detail::isToggle(c.param)) {
       lit = v > 0.5;
-      textStr = c.label && c.label[0] ? std::string(c.label) : s.name;
+      textStr = !c.label.empty() ? c.label : s.name;
     } else if (embed_detail::isSelect(c.param)) {
-      textStr = c.label && c.label[0]
-                    ? std::string(c.label) + ": " +
-                          formatParamValue(shared, c.param, v)
+      textStr = !c.label.empty()
+                    ? c.label + ": " + formatParamValue(shared, c.param, v)
                     : formatParamValue(shared, c.param, v);
       accentText = true;
     } else {
-      if (c.label && c.label[0]) {
-        textStr = std::string(c.label) + ": " +
-                  formatParamValue(shared, c.param, v);
+      if (!c.label.empty()) {
+        textStr = c.label + ": " + formatParamValue(shared, c.param, v);
       } else {
         textStr = formatParamValue(shared, c.param, v);
       }
@@ -542,71 +553,138 @@ private:
     const double v = shared.get(c.param);
     const double frac = embed_detail::clamp01(
         (v - s.min) / std::max(1e-9, s.max - s.min));
-    const double x = c.x + c.w * 0.5;
-    const double top = y + 6.0;
-    const double bot = y + c.h - 16.0;
-    embed_detail::roundRect(cr, x - 3.5, top, 7.0, bot - top, 3.5);
-    embed_detail::setRgb(cr, {0.05, 0.06, 0.08});
-    cairo_fill(cr);
-    embed_detail::roundRect(cr, x - 1.8, bot - (bot - top) * frac, 3.6,
-                            (bot - top) * frac, 1.8);
-    embed_detail::setRgb(cr, embed_detail::kAccent, 0.7);
-    cairo_fill(cr);
-    const double ty = bot - (bot - top) * frac;
-    embed_detail::roundRect(cr, x - 14.0, ty - 8.0, 28.0, 16.0, 4.0);
-    embed_detail::setRgb(cr, {0.40, 0.43, 0.48});
-    cairo_fill_preserve(cr);
-    embed_detail::setRgb(cr, embed_detail::kAccent);
+    const embed_detail::Rgb legend = embed_detail::toRgb(ui::kStripSkin.legend);
+    const embed_detail::Rgb dim =
+        embed_detail::toRgb(ui::kStripSkin.legendDim);
+    const double cx = c.x + c.w * 0.52;
+    const double top = y + 10.0;
+    const double bottom = y + c.h - 14.0;
+    const double hy = bottom - frac * (bottom - top);
+    // Left scale line with ticks.
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.14);
     cairo_set_line_width(cr, 1.0);
+    cairo_move_to(cr, cx - 24.0, top);
+    cairo_line_to(cr, cx - 24.0, bottom);
     cairo_stroke(cr);
-    embed_detail::text(cr, font_, x, y + c.h - 3.0,
-                       std::clamp(c.w * 0.10, 7.5, 10.0), embed_detail::kDim,
-                       embed_detail::upper(c.label ? c.label : "OUTPUT"), 0);
+    for (int i = 0; i <= 8; ++i) {
+      const double ty = bottom - (i / 8.0) * (bottom - top);
+      const double len = (i == 4) ? 7.0 : 4.0;
+      cairo_move_to(cr, cx - 24.0, ty);
+      cairo_line_to(cr, cx - 24.0 + len, ty);
+      cairo_stroke(cr);
+    }
+    // Groove.
+    embed_detail::roundRect(cr, cx - 5.0, top, 10.0, bottom - top, 3.0);
+    embed_detail::setRgb(cr, {0.035, 0.038, 0.045}, 0.98);
+    cairo_fill(cr);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.9);
+    cairo_move_to(cr, cx, top + 3);
+    cairo_line_to(cr, cx, bottom - 3);
+    cairo_stroke(cr);
+    // Thumb: dark cap with a light ribbed grip.
+    const double kH = std::min(40.0, c.h * 0.35);
+    embed_detail::roundRect(cr, cx - 11.0, hy - kH * 0.5, 22.0, kH, 3.0);
+    cairo_pattern_t* cap = cairo_pattern_create_linear(0, hy - kH * 0.5, 0,
+                                                       hy + kH * 0.5);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.22, 0.23, 0.25);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.075, 0.08, 0.09);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.20);
+    cairo_set_line_width(cr, 1.0);
+    embed_detail::roundRect(cr, cx - 10.5, hy - kH * 0.5 + 0.5, 21.0, kH - 1.0, 3.0);
+    cairo_stroke(cr);
+    embed_detail::roundRect(cr, cx - 6.0, hy - kH * 0.30, 12.0, kH * 0.60, 2.0);
+    embed_detail::setRgb(cr, {0.80, 0.82, 0.84}, 0.98);
+    cairo_fill(cr);
+    embed_detail::setRgb(cr, {0.12, 0.13, 0.14}, 0.7);
+    for (int i = -4; i <= 4; ++i) {
+      const double ly = hy + i * (kH * 0.065);
+      cairo_move_to(cr, cx - 4.0, ly);
+      cairo_line_to(cr, cx + 4.0, ly);
+      cairo_stroke(cr);
+    }
+    // Right-hand gain marks.
+    const struct {
+      const char* label;
+      double value;
+    } marks[] = {{"+12", 1.0},    {"+6", 0.875},   {"0", 0.75},
+                 {"-12", 0.4732}, {"-24", 0.2986}, {"OFF", 0.0}};
+    for (const auto& mk : marks) {
+      const double ty = bottom - mk.value * (bottom - top);
+      if (ty >= top - 1.0) {
+        embed_detail::text(cr, font_, cx + 15.0, ty + 2.5, 6.4, dim, mk.label, 2);
+      }
+    }
+    embed_detail::text(cr, font_, c.x + c.w * 0.5, y + c.h - 2.5, 7.6, legend,
+                       formatParamValue(shared, c.param, v), 0);
   }
 
   void drawMeters(cairo_t* cr, const Shared& shared) {
     const embed::Rect& r = layout_.meterRect;
     if (r.w <= 4.0) return;
     const double y = r.y - scrollY_;
+    cairo_new_path(cr);
     embed_detail::roundRect(cr, r.x, y, r.w, r.h, 4.0);
     embed_detail::setRgb(cr, {0.06, 0.07, 0.09});
     cairo_fill_preserve(cr);
     embed_detail::setRgb(cr, embed_detail::kEdge, 0.7);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
+    const float outL = shared.outPeakLDb.load(std::memory_order_relaxed);
+    const float outR = shared.outPeakRDb.load(std::memory_order_relaxed);
     const float comp = shared.compGrDb.load(std::memory_order_relaxed);
     const float gate = shared.gateGrDb.load(std::memory_order_relaxed);
     const float deess = shared.deessGrDb.load(std::memory_order_relaxed);
-    const float outL = shared.outPeakLDb.load(std::memory_order_relaxed);
-    const float outR = shared.outPeakRDb.load(std::memory_order_relaxed);
-    const struct { const char* label; float value; } rows[5] = {
-        {"CMP", comp}, {"GATE", gate}, {"DS", deess}, {"L", outL}, {"R", outR}};
-    const double rowH = (r.h - 10.0) / 5.0;
-    for (int i = 0; i < 5; ++i) {
-      const double ry = y + 6.0 + i * rowH;
-      embed_detail::text(cr, font_, r.x + 4.0, ry + rowH * 0.62,
-                         std::clamp(r.w * 0.16, 6.5, 8.5), embed_detail::kDim,
-                         rows[i].label, 2);
-      const double bx = r.x + std::clamp(r.w * 0.35, 20.0, 30.0);
-      const double bw = r.x + r.w - bx - 4.0;
-      embed_detail::roundRect(cr, bx, ry + rowH * 0.22, bw, rowH * 0.56, 2.0);
-      embed_detail::setRgb(cr, {0.12, 0.13, 0.16});
-      cairo_fill(cr);
-      double f = 0.0;
-      if (i < 3) {
-        const float full = i == 0 ? 20.0f : (i == 1 ? 40.0f : 24.0f);
-        f = embed_detail::clamp01(rows[i].value / full);
-      } else {
-        f = embed_detail::clamp01((rows[i].value + 60.0f) / 72.0f);
-      }
-      if (f > 0.004) {
-        embed_detail::roundRect(cr, bx, ry + rowH * 0.22, bw * f,
-                                rowH * 0.56, 2.0);
-        embed_detail::setRgb(cr, i == 1 ? embed_detail::kGreen
-                            : i == 2 ? embed_detail::kBlue
-                                     : embed_detail::kAccent);
+    const double top = y + 5.0;
+    const double bottom = y + r.h - 14.0;
+    const double H = std::max(10.0, bottom - top);
+    const int segs = std::clamp(static_cast<int>(H / 8.0), 10, 48);
+    const double segH = H / segs;
+    const bool wide = r.w >= 56.0;
+    const double barW = wide ? 8.0 : 7.0;
+    const double gap = wide ? 3.0 : 2.0;
+    auto peakBar = [&](double bx, float db) {
+      for (int i = 0; i < segs; ++i) {
+        const double sy = bottom - (i + 1) * segH;
+        const double segDb = -60.0 + 72.0 * (i + 1) / segs;
+        const bool lit = db >= segDb;
+        cairo_new_path(cr);
+        embed_detail::roundRect(cr, bx, sy + 0.7, barW, segH - 1.4, 1.0);
+        if (lit) {
+          if (segDb >= -1.0) embed_detail::setRgb(cr, {0.96, 0.30, 0.22}, 0.98);
+          else if (segDb >= -6.0) embed_detail::setRgb(cr, {0.96, 0.78, 0.25}, 0.98);
+          else embed_detail::setRgb(cr, {0.35, 0.84, 0.42}, 0.98);
+        } else {
+          embed_detail::setRgb(cr, {0.07, 0.08, 0.09}, 0.9);
+        }
         cairo_fill(cr);
       }
+    };
+    auto grBar = [&](double bx, float db, float full, embed_detail::Rgb col) {
+      const double f = embed_detail::clamp01(db / full);
+      for (int i = 0; i < segs; ++i) {
+        const double sy = bottom - (i + 1) * segH;
+        const bool lit = f >= static_cast<double>(i + 1) / segs;
+        cairo_new_path(cr);
+        embed_detail::roundRect(cr, bx, sy + 0.7, barW, segH - 1.4, 1.0);
+        if (lit) embed_detail::setRgb(cr, col, 0.95);
+        else embed_detail::setRgb(cr, {0.07, 0.08, 0.09}, 0.9);
+        cairo_fill(cr);
+      }
+    };
+    const double x0 = r.x + 4.0;
+    peakBar(x0, outL);
+    peakBar(x0 + barW + gap, outR);
+    embed_detail::text(cr, font_, x0 + barW + gap * 0.5, bottom + 9.5,
+                       std::clamp(r.w * 0.09, 5.8, 7.5),
+                       embed_detail::toRgb(ui::kStripSkin.legendDim), "OUT", 0);
+    if (wide) {
+      const double gx = x0 + 2.0 * (barW + gap) + 4.0;
+      grBar(gx, comp, 20.0f, {0.96, 0.62, 0.20});
+      grBar(gx + barW + gap, gate, 40.0f, {0.35, 0.84, 0.42});
+      grBar(gx + 2.0 * (barW + gap), deess, 24.0f, {0.35, 0.62, 0.92});
     }
   }
 

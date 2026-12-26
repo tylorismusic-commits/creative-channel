@@ -55,6 +55,8 @@ int main(int argc, char** argv) {
   ok &= render(fontDir, outDir + "/ccs-560-easy-crush.png", 15, 9, 0, -1);
   ok &= render(fontDir, outDir + "/ccs-1073-76blue-valve.png", 0, 0, 3, -1);
   ok &= render(fontDir, outDir + "/ccs-pultec-red-bus.png", 2, 8, 1, -1);
+  ok &= render(fontDir, outDir + "/ccs-focus-eq.png", 3, 10, 8, -1);
+  ok &= render(fontDir, outDir + "/ccs-4k-eq.png", 1, 5, 9, -1);
   ok &= render(fontDir, outDir + "/ccs-picker-colour.png", 1, 0, 0, 0);
   ok &= render(fontDir, outDir + "/ccs-picker-eq.png", 1, 0, 3, 2);
   ok &= render(fontDir, outDir + "/ccs-typed-entry.png", 1, 0, 0, -1, true);

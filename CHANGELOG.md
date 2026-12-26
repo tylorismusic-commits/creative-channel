@@ -83,6 +83,30 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
 - The embedded MCP/TCP strip accent follows the active colour (orange for
   Valve by default) to match.
 
+### Changed — Focus EQ, 4K EQ, rebalanced layout, embedded strip upgrade
+
+- Added two EQ models (pool is now 10): **Focus EQ** (Suite Channel Focus's
+  ISA-style four-band equaliser with LF/LMF/HMF/HF, per-band In, LMF/HMF x3,
+  bell switches, Peak filter with x10, HPF/LPF with x3 and /3, ISA/Wide
+  slope, All EQ; 28 parameters) and **4K EQ** (Suite Channel's Dusk console
+  EQ with Brown / Black voicings, HPF/LPF and LF/LMF/HMF/HF with bell
+  switches; its 12 band controls reuse the reserved contract slots 9..20 and
+  three controls are appended).  Parameter count is now 240.
+- Rebalanced the rack so the end strip is not cramped: the COLOUR module
+  now shows **INPUT** (Input, Polarity, Colour In) at the top and
+  **DE-ESSER / THD** at the bottom; the COMPRESSOR module shows the **GATE**
+  at the bottom; the end strip keeps only FILTERS / ROUTING and a tall
+  OUTPUT section with the long fader and five vertical LED ladders
+  (OUT L/R, COMP, GATE, DE-ESS).
+- Rebuilt the REAPER MCP/TCP embedded strip: it now follows the same module
+  structure (COLOUR + DE-ESSER/THD, COMPRESSOR + GATE, EQUALISER, OUTPUT),
+  uses the editor's tick-ring/skirt/cap knobs, flat accent pills, suite-style
+  fader with gain marks and LED ladders, gives pill buttons a full row at
+  very narrow widths, and supports all ten EQ models including Focus EQ and
+  4K EQ.
+- Fixed unreadable pill text on the 2A and VCA compressor skins and the gate
+  Hold legend.
+
 ### Still to do
 
 - Factory and user presets, LV2 presets and LV2 state.

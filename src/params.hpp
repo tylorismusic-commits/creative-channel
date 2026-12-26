@@ -146,6 +146,42 @@ enum ParamId : uint32_t {
   P_COL_CRUSH_RATE,
   P_COL_CRUSH_TONE,
   P_COL_CRUSH_MIX,
+
+  // --- Focus Channel EQ model (appended) ---------------------------------
+  P_FEQ_BASE,
+  P_FEQ_TYPE = P_FEQ_BASE,
+  P_FEQ_ALL,
+  P_FEQ_LF_GAIN,
+  P_FEQ_LF_FREQ,
+  P_FEQ_LF_BELL,
+  P_FEQ_LF_IN,
+  P_FEQ_LM_GAIN,
+  P_FEQ_LM_FREQ,
+  P_FEQ_LM_Q,
+  P_FEQ_LM_IN,
+  P_FEQ_LM_X3,
+  P_FEQ_HM_GAIN,
+  P_FEQ_HM_FREQ,
+  P_FEQ_HM_Q,
+  P_FEQ_HM_IN,
+  P_FEQ_HM_X3,
+  P_FEQ_HF_GAIN,
+  P_FEQ_HF_FREQ,
+  P_FEQ_HF_BELL,
+  P_FEQ_HF_IN,
+  P_FEQ_PEAK_GAIN,
+  P_FEQ_PEAK_FREQ,
+  P_FEQ_PEAK_IN,
+  P_FEQ_PEAK_X10,
+  P_FEQ_HPF,
+  P_FEQ_LPF,
+  P_FEQ_HPF_X3,
+  P_FEQ_LPF_DIV3,
+
+  // --- 4K EQ extra controls (bands reuse reserved slots 9..20) ------------
+  P_4K_HPF,
+  P_4K_LPF,
+  P_4K_TYPE,
   P_COUNT
 };
 
@@ -154,12 +190,16 @@ inline constexpr uint32_t kEqParamBase = static_cast<uint32_t>(P_EQ_BASE);
 inline constexpr uint32_t kColourExtraCount = 43;
 inline constexpr uint32_t kColourExtraBase = static_cast<uint32_t>(P_COL_BASE);
 inline constexpr uint32_t kFrontCount = static_cast<uint32_t>(P_EQ_BASE);
+inline constexpr uint32_t kFocusEqCount = static_cast<uint32_t>(P_4K_HPF) -
+                                          static_cast<uint32_t>(P_FEQ_BASE);
+inline constexpr uint32_t kEq4kExtraCount = 3;
 inline constexpr uint32_t kPeerPrefix = 128;  // Suite Control v6 parameter cap
 
-static_assert(P_COUNT == 209, "parameter table and enum must stay in sync");
+static_assert(P_COUNT == 240, "parameter table and enum must stay in sync");
+static_assert(kFocusEqCount == 28, "Focus EQ block must cover 28 controls");
 static_assert(kFrontCount == 70, "front block must cover indices 0..69");
 static_assert(P_EQ_LAST == P_EQ_BASE + 95, "EQ block is 96 parameters");
-static_assert(P_COUNT - P_COL_BASE == kColourExtraCount,
+static_assert(P_FEQ_BASE - P_COL_BASE == kColourExtraCount,
               "colour block must cover every extra colour control");
 
 // Contract positions used by Suite Control.  Never move these.
@@ -203,7 +243,10 @@ inline constexpr const char* kCompModelLabels[] = {
     "Clean",  "Molot",   "Red", "Easy", "Focus"};
 inline constexpr const char* kEqModelLabels[] = {
     "API 560", "Pultec EQP-1A", "SSL 4000 G", "Neve 1073",
-    "Maag EQ4", "Neve 88R", "API 550A", "Massive Passive"};
+    "Maag EQ4", "Neve 88R", "API 550A", "Massive Passive",
+    "Focus EQ", "4K EQ"};
+inline constexpr const char* kFeqSlopeLabels[] = {"ISA", "Wide"};
+inline constexpr const char* k4kTypeLabels[] = {"Brown", "Black"};
 inline constexpr const char* kCompTypeLabels[] = {"VCA", "FET"};
 inline constexpr const char* kGateModeLabels[] = {"Expander", "Gate", "Ducker"};
 inline constexpr const char* kOversampleLabels[] = {"Off", "2x", "4x"};
@@ -242,34 +285,35 @@ inline constexpr ParamSpec kFrontSpecs[kFrontCount] = {
      false, nullptr, {}},
     {"hpf", "HPF", "Filters", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
     {"lpf", "LPF", "Filters", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
-    {"eq_type", "EQ Model", "EQ", 0.0, 7.0, 0.0, true, false, false, nullptr,
+    {"eq_type", "EQ Model", "EQ", 0.0, 9.0, 0.0, true, false, false, nullptr,
      labels(kEqModelLabels)},
     {"eq_in", "EQ In", "EQ", 0.0, 1.0, 1.0, true, false, true, nullptr, {}},
-    // Reserved 4K-EQ band slots carried by the contract.  Hidden and fixed.
-    {"res_lf_gain", "Reserved LF Gain", "Reserved", 0.0, 1.0, 0.5, false, true,
-     false, nullptr, {}},
-    {"res_lf_freq", "Reserved LF Frequency", "Reserved", 0.0, 1.0, 0.7, false,
-     true, false, nullptr, {}},
-    {"res_lf_bell", "Reserved LF Bell", "Reserved", 0.0, 1.0, 0.0, true, true,
-     true, nullptr, {}},
-    {"res_lm_gain", "Reserved LMF Gain", "Reserved", 0.0, 1.0, 0.5, false, true,
-     false, nullptr, {}},
-    {"res_lm_freq", "Reserved LMF Frequency", "Reserved", 0.0, 1.0, 0.637,
-     false, true, false, nullptr, {}},
-    {"res_lm_q", "Reserved LMF Q", "Reserved", 0.0, 1.0, 0.4, false, true,
-     false, nullptr, {}},
-    {"res_hm_gain", "Reserved HMF Gain", "Reserved", 0.0, 1.0, 0.5, false, true,
-     false, nullptr, {}},
-    {"res_hm_freq", "Reserved HMF Frequency", "Reserved", 0.0, 1.0, 0.655,
-     false, true, false, nullptr, {}},
-    {"res_hm_q", "Reserved HMF Q", "Reserved", 0.0, 1.0, 0.4, false, true,
-     false, nullptr, {}},
-    {"res_hf_gain", "Reserved HF Gain", "Reserved", 0.0, 1.0, 0.5, false, true,
-     false, nullptr, {}},
-    {"res_hf_freq", "Reserved HF Frequency", "Reserved", 0.0, 1.0, 0.707,
-     false, true, false, nullptr, {}},
-    {"res_hf_bell", "Reserved HF Bell", "Reserved", 0.0, 1.0, 0.0, true, true,
-     true, nullptr, {}},
+    // 4K EQ band slots carried by the contract; applicable only when the
+    // 4K EQ model is loaded.
+    {"res_lf_gain", "LF Gain", "4K EQ", 0.0, 1.0, 0.5, false, false, false,
+     "dB", {}},
+    {"res_lf_freq", "LF Freq", "4K EQ", 0.0, 1.0, 0.7, false, false, false,
+     "Hz", {}},
+    {"res_lf_bell", "LF Bell", "4K EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"res_lm_gain", "LMF Gain", "4K EQ", 0.0, 1.0, 0.5, false, false, false,
+     "dB", {}},
+    {"res_lm_freq", "LMF Freq", "4K EQ", 0.0, 1.0, 0.637, false, false, false,
+     "Hz", {}},
+    {"res_lm_q", "LMF Q", "4K EQ", 0.0, 1.0, 0.4, false, false, false,
+     nullptr, {}},
+    {"res_hm_gain", "HMF Gain", "4K EQ", 0.0, 1.0, 0.5, false, false, false,
+     "dB", {}},
+    {"res_hm_freq", "HMF Freq", "4K EQ", 0.0, 1.0, 0.655, false, false, false,
+     "Hz", {}},
+    {"res_hm_q", "HMF Q", "4K EQ", 0.0, 1.0, 0.4, false, false, false,
+     nullptr, {}},
+    {"res_hf_gain", "HF Gain", "4K EQ", 0.0, 1.0, 0.5, false, false, false,
+     "dB", {}},
+    {"res_hf_freq", "HF Freq", "4K EQ", 0.0, 1.0, 0.707, false, false, false,
+     "Hz", {}},
+    {"res_hf_bell", "HF Bell", "4K EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
     {"comp_type", "Comp Type", "Comp", 0.0, 1.0, 0.0, true, false, false,
      nullptr, labels(kCompTypeLabels)},
     {"comp_in", "Comp In", "Comp", 0.0, 1.0, 1.0, true, false, true, nullptr,
@@ -484,6 +528,70 @@ inline constexpr ParamSpec kColourSpecs[kColourExtraCount] = {
      nullptr, {}},
 };
 
+inline constexpr ParamSpec kFeqSpecs[kFocusEqCount] = {
+    {"feq_type", "EQ Slope", "Focus EQ", 0.0, 1.0, 0.0, true, false, false,
+     nullptr, labels(kFeqSlopeLabels)},
+    {"feq_all", "All EQ", "Focus EQ", 0.0, 1.0, 1.0, true, false, true, nullptr,
+     {}},
+    {"feq_lf_gain", "LF", "Focus EQ", 0.0, 1.0, 0.5, false, false, false, "dB",
+     {}},
+    {"feq_lf_freq", "LF Freq", "Focus EQ", 0.0, 1.0, 0.70, false, false, false,
+     "Hz", {}},
+    {"feq_lf_bell", "LF Bell", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_lf_in", "LF In", "Focus EQ", 0.0, 1.0, 1.0, true, false, true, nullptr,
+     {}},
+    {"feq_lm_gain", "LMF", "Focus EQ", 0.0, 1.0, 0.5, false, false, false, "dB",
+     {}},
+    {"feq_lm_freq", "LMF Freq", "Focus EQ", 0.0, 1.0, 0.5, false, false, false,
+     "Hz", {}},
+    {"feq_lm_q", "LMF Q", "Focus EQ", 0.0, 1.0, 0.4, false, false, false,
+     nullptr, {}},
+    {"feq_lm_in", "LMF In", "Focus EQ", 0.0, 1.0, 1.0, true, false, true,
+     nullptr, {}},
+    {"feq_lm_x3", "LMF x3", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_hm_gain", "HMF", "Focus EQ", 0.0, 1.0, 0.5, false, false, false, "dB",
+     {}},
+    {"feq_hm_freq", "HMF Freq", "Focus EQ", 0.0, 1.0, 0.5, false, false, false,
+     "Hz", {}},
+    {"feq_hm_q", "HMF Q", "Focus EQ", 0.0, 1.0, 0.4, false, false, false,
+     nullptr, {}},
+    {"feq_hm_in", "HMF In", "Focus EQ", 0.0, 1.0, 1.0, true, false, true,
+     nullptr, {}},
+    {"feq_hm_x3", "HMF x3", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_hf_gain", "HF", "Focus EQ", 0.0, 1.0, 0.5, false, false, false, "dB",
+     {}},
+    {"feq_hf_freq", "HF Freq", "Focus EQ", 0.0, 1.0, 0.707, false, false, false,
+     "Hz", {}},
+    {"feq_hf_bell", "HF Bell", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_hf_in", "HF In", "Focus EQ", 0.0, 1.0, 1.0, true, false, true, nullptr,
+     {}},
+    {"feq_peak_gain", "Peak", "Focus EQ", 0.0, 1.0, 0.5, false, false, false,
+     "dB", {}},
+    {"feq_peak_freq", "Peak Freq", "Focus EQ", 0.0, 1.0, 0.3, false, false,
+     false, "Hz", {}},
+    {"feq_peak_in", "Peak In", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_peak_x10", "Peak x10", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_hpf", "HPF", "Focus EQ", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"feq_lpf", "LPF", "Focus EQ", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"feq_hpf_x3", "HPF x3", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"feq_lpf_div3", "LPF /3", "Focus EQ", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+};
+
+inline constexpr ParamSpec k4kSpecs[kEq4kExtraCount] = {
+    {"eq4k_hpf", "HPF", "4K EQ", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"eq4k_lpf", "LPF", "4K EQ", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"eq4k_type", "EQ Type", "4K EQ", 0.0, 1.0, 0.0, true, false, false, nullptr,
+     labels(k4kTypeLabels)},
+};
+
 inline constexpr const ParamSpec& spec(uint32_t id) noexcept {
   if (id < kFrontCount) {
     return kFrontSpecs[id];
@@ -491,7 +599,13 @@ inline constexpr const ParamSpec& spec(uint32_t id) noexcept {
   if (id < kFrontCount + kEqParamCount) {
     return kEqSpecs[id - kEqParamBase];
   }
-  return kColourSpecs[id - kColourExtraBase];
+  if (id < kColourExtraBase + kColourExtraCount) {
+    return kColourSpecs[id - kColourExtraBase];
+  }
+  if (id < static_cast<uint32_t>(P_4K_HPF)) {
+    return kFeqSpecs[id - static_cast<uint32_t>(P_FEQ_BASE)];
+  }
+  return k4kSpecs[id - static_cast<uint32_t>(P_4K_HPF)];
 }
 
 // --- bay control tables ----------------------------------------------------
@@ -661,7 +775,7 @@ inline constexpr int kColourParamOwner[kColourExtraCount] = {
 
 // --- picker helpers --------------------------------------------------------
 inline int clampEqModel(int m) noexcept {
-  return m < 0 ? 0 : (m > 7 ? 7 : m);
+  return m < 0 ? 0 : (m > 9 ? 9 : m);
 }
 inline int clampCompModel(int m) noexcept {
   return m < 0 ? 0 : (m > 10 ? 10 : m);
@@ -802,18 +916,25 @@ inline bool compParamApplies(uint32_t p, int compModel) noexcept {
 
 inline bool paramAppliesToPicks(uint32_t p, int eqModel, int compModel,
                                 int colourModel) noexcept {
+  const int eq = clampEqModel(eqModel);
   if (p >= P_RES_LF_GAIN && p <= P_RES_HF_BELL) {
-    return false;
+    return eq == 9;  // 4K EQ band controls
+  }
+  if (p >= P_FEQ_BASE && p < static_cast<uint32_t>(P_4K_HPF)) {
+    return eq == 8;  // Focus EQ controls
+  }
+  if (p >= static_cast<uint32_t>(P_4K_HPF) && p < P_COUNT) {
+    return eq == 9;  // 4K EQ extra controls
   }
   if (p >= P_EQ_BASE && p <= P_EQ_LAST) {
+    if (eq >= 8) return false;  // Focus / 4K use their own parameter blocks
     const uint32_t k = p - P_EQ_BASE;
-    const int m = clampEqModel(eqModel);
-    const int first = kEqModelFirst[m];
+    const int first = kEqModelFirst[eq];
     return k >= static_cast<uint32_t>(first) &&
-           k < static_cast<uint32_t>(first + kEqModelControls[m]) &&
+           k < static_cast<uint32_t>(first + kEqModelControls[eq]) &&
            !kEqSpecs[k].hidden;
   }
-  if (p >= P_COL_BASE && p < P_COUNT) {
+  if (p >= P_COL_BASE && p < static_cast<uint32_t>(P_FEQ_BASE)) {
     const int owner = kColourParamOwner[p - P_COL_BASE];
     const int m = clampColourModel(colourModel);
     return owner < 0 ? m < 5 : owner == m;

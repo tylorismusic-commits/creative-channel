@@ -153,7 +153,7 @@
         lv2:name "EQ Model" ;
         lv2:default 0 ;
         lv2:minimum 0 ;
-        lv2:maximum 7 ;
+        lv2:maximum 9 ;
         lv2:integer true ;
         lv2:scalePoint [ rdf:value 0 ; rdfs:label "API 560" ] ,
             [ rdf:value 1 ; rdfs:label "Pultec EQP-1A" ] ,
@@ -162,7 +162,9 @@
             [ rdf:value 4 ; rdfs:label "Maag EQ4" ] ,
             [ rdf:value 5 ; rdfs:label "Neve 88R" ] ,
             [ rdf:value 6 ; rdfs:label "API 550A" ] ,
-            [ rdf:value 7 ; rdfs:label "Massive Passive" ] ;
+            [ rdf:value 7 ; rdfs:label "Massive Passive" ] ,
+            [ rdf:value 8 ; rdfs:label "Focus EQ" ] ,
+            [ rdf:value 9 ; rdfs:label "4K EQ" ] ;
         pg:group <https://github.com/tylorismusic-commits/creative-channel#eq> ;
     ] ,
     [
@@ -181,125 +183,133 @@
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 13 ;
         lv2:symbol "res_lf_gain" ;
-        lv2:name "Reserved LF Gain" ;
+        lv2:name "LF Gain" ;
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 14 ;
         lv2:symbol "res_lf_freq" ;
-        lv2:name "Reserved LF Frequency" ;
+        lv2:name "LF Freq" ;
         lv2:default 0.7 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 15 ;
         lv2:symbol "res_lf_bell" ;
-        lv2:name "Reserved LF Bell" ;
+        lv2:name "LF Bell" ;
         lv2:default 0 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 16 ;
         lv2:symbol "res_lm_gain" ;
-        lv2:name "Reserved LMF Gain" ;
+        lv2:name "LMF Gain" ;
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 17 ;
         lv2:symbol "res_lm_freq" ;
-        lv2:name "Reserved LMF Frequency" ;
+        lv2:name "LMF Freq" ;
         lv2:default 0.637 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 18 ;
         lv2:symbol "res_lm_q" ;
-        lv2:name "Reserved LMF Q" ;
+        lv2:name "LMF Q" ;
         lv2:default 0.4 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 19 ;
         lv2:symbol "res_hm_gain" ;
-        lv2:name "Reserved HMF Gain" ;
+        lv2:name "HMF Gain" ;
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 20 ;
         lv2:symbol "res_hm_freq" ;
-        lv2:name "Reserved HMF Frequency" ;
+        lv2:name "HMF Freq" ;
         lv2:default 0.655 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 21 ;
         lv2:symbol "res_hm_q" ;
-        lv2:name "Reserved HMF Q" ;
+        lv2:name "HMF Q" ;
         lv2:default 0.4 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 22 ;
         lv2:symbol "res_hf_gain" ;
-        lv2:name "Reserved HF Gain" ;
+        lv2:name "HF Gain" ;
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 23 ;
         lv2:symbol "res_hf_freq" ;
-        lv2:name "Reserved HF Frequency" ;
+        lv2:name "HF Freq" ;
         lv2:default 0.707 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
         lv2:index 24 ;
         lv2:symbol "res_hf_bell" ;
-        lv2:name "Reserved HF Bell" ;
+        lv2:name "HF Bell" ;
         lv2:default 0 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#reserved> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -2609,20 +2619,376 @@
         pg:group <https://github.com/tylorismusic-commits/creative-channel#crush> ;
     ] ,
     [
-        a lv2:AudioPort , lv2:InputPort ;
+        a lv2:InputPort , lv2:ControlPort ;
         lv2:index 213 ;
+        lv2:symbol "feq_type" ;
+        lv2:name "EQ Slope" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:scalePoint [ rdf:value 0 ; rdfs:label "ISA" ] ,
+            [ rdf:value 1 ; rdfs:label "Wide" ] ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 214 ;
+        lv2:symbol "feq_all" ;
+        lv2:name "All EQ" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 215 ;
+        lv2:symbol "feq_lf_gain" ;
+        lv2:name "LF" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 216 ;
+        lv2:symbol "feq_lf_freq" ;
+        lv2:name "LF Freq" ;
+        lv2:default 0.7 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 217 ;
+        lv2:symbol "feq_lf_bell" ;
+        lv2:name "LF Bell" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 218 ;
+        lv2:symbol "feq_lf_in" ;
+        lv2:name "LF In" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 219 ;
+        lv2:symbol "feq_lm_gain" ;
+        lv2:name "LMF" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 220 ;
+        lv2:symbol "feq_lm_freq" ;
+        lv2:name "LMF Freq" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 221 ;
+        lv2:symbol "feq_lm_q" ;
+        lv2:name "LMF Q" ;
+        lv2:default 0.4 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 222 ;
+        lv2:symbol "feq_lm_in" ;
+        lv2:name "LMF In" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 223 ;
+        lv2:symbol "feq_lm_x3" ;
+        lv2:name "LMF x3" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 224 ;
+        lv2:symbol "feq_hm_gain" ;
+        lv2:name "HMF" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 225 ;
+        lv2:symbol "feq_hm_freq" ;
+        lv2:name "HMF Freq" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 226 ;
+        lv2:symbol "feq_hm_q" ;
+        lv2:name "HMF Q" ;
+        lv2:default 0.4 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 227 ;
+        lv2:symbol "feq_hm_in" ;
+        lv2:name "HMF In" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 228 ;
+        lv2:symbol "feq_hm_x3" ;
+        lv2:name "HMF x3" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 229 ;
+        lv2:symbol "feq_hf_gain" ;
+        lv2:name "HF" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 230 ;
+        lv2:symbol "feq_hf_freq" ;
+        lv2:name "HF Freq" ;
+        lv2:default 0.707 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 231 ;
+        lv2:symbol "feq_hf_bell" ;
+        lv2:name "HF Bell" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 232 ;
+        lv2:symbol "feq_hf_in" ;
+        lv2:name "HF In" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 233 ;
+        lv2:symbol "feq_peak_gain" ;
+        lv2:name "Peak" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:dB ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 234 ;
+        lv2:symbol "feq_peak_freq" ;
+        lv2:name "Peak Freq" ;
+        lv2:default 0.3 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 235 ;
+        lv2:symbol "feq_peak_in" ;
+        lv2:name "Peak In" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 236 ;
+        lv2:symbol "feq_peak_x10" ;
+        lv2:name "Peak x10" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 237 ;
+        lv2:symbol "feq_hpf" ;
+        lv2:name "HPF" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 238 ;
+        lv2:symbol "feq_lpf" ;
+        lv2:name "LPF" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 239 ;
+        lv2:symbol "feq_hpf_x3" ;
+        lv2:name "HPF x3" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 240 ;
+        lv2:symbol "feq_lpf_div3" ;
+        lv2:name "LPF /3" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:toggled true ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#focus_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 241 ;
+        lv2:symbol "eq4k_hpf" ;
+        lv2:name "HPF" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 242 ;
+        lv2:symbol "eq4k_lpf" ;
+        lv2:name "LPF" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        units:unit units:Hz ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
+    ] ,
+    [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 243 ;
+        lv2:symbol "eq4k_type" ;
+        lv2:name "EQ Type" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:integer true ;
+        lv2:scalePoint [ rdf:value 0 ; rdfs:label "Brown" ] ,
+            [ rdf:value 1 ; rdfs:label "Black" ] ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_eq> ;
+    ] ,
+    [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 244 ;
         lv2:symbol "sc_in_l" ;
         lv2:name "Sidechain Left" ;
     ] ,
     [
         a lv2:AudioPort , lv2:InputPort ;
-        lv2:index 214 ;
+        lv2:index 245 ;
         lv2:symbol "sc_in_r" ;
         lv2:name "Sidechain Right" ;
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 215 ;
+        lv2:index 246 ;
         lv2:symbol "comp_gr" ;
         lv2:name "Compressor Gain Reduction" ;
         lv2:default 0 ;
@@ -2634,7 +3000,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 216 ;
+        lv2:index 247 ;
         lv2:symbol "gate_gr" ;
         lv2:name "Gate Gain Reduction" ;
         lv2:default 0 ;
@@ -2646,7 +3012,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 217 ;
+        lv2:index 248 ;
         lv2:symbol "deess_gr" ;
         lv2:name "De-Ess Gain Reduction" ;
         lv2:default 0 ;
@@ -2658,7 +3024,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 218 ;
+        lv2:index 249 ;
         lv2:symbol "out_peak_l" ;
         lv2:name "Output Peak Left" ;
         lv2:default 0 ;
@@ -2670,7 +3036,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 219 ;
+        lv2:index 250 ;
         lv2:symbol "out_peak_r" ;
         lv2:name "Output Peak Right" ;
         lv2:default 0 ;
@@ -2682,7 +3048,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 220 ;
+        lv2:index 251 ;
         lv2:symbol "in_peak_l" ;
         lv2:name "Input Peak Left" ;
         lv2:default 0 ;
@@ -2694,7 +3060,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 221 ;
+        lv2:index 252 ;
         lv2:symbol "in_peak_r" ;
         lv2:name "Input Peak Right" ;
         lv2:default 0 ;
@@ -2706,7 +3072,7 @@
     ] ,
     [
         a lv2:OutputPort , lv2:ControlPort ;
-        lv2:index 222 ;
+        lv2:index 253 ;
         lv2:symbol "latency" ;
         lv2:name "Latency" ;
         lv2:default 0 ;
@@ -2727,7 +3093,7 @@
 
 <https://github.com/tylorismusic-commits/creative-channel#eq> a pg:Group ; lv2:name "EQ" .
 
-<https://github.com/tylorismusic-commits/creative-channel#reserved> a pg:Group ; lv2:name "Reserved" .
+<https://github.com/tylorismusic-commits/creative-channel#4k_eq> a pg:Group ; lv2:name "4K EQ" .
 
 <https://github.com/tylorismusic-commits/creative-channel#comp> a pg:Group ; lv2:name "Comp" .
 
@@ -2782,6 +3148,8 @@
 <https://github.com/tylorismusic-commits/creative-channel#density> a pg:Group ; lv2:name "Density" .
 
 <https://github.com/tylorismusic-commits/creative-channel#crush> a pg:Group ; lv2:name "Crush" .
+
+<https://github.com/tylorismusic-commits/creative-channel#focus_eq> a pg:Group ; lv2:name "Focus EQ" .
 
 <https://github.com/tylorismusic-commits/creative-channel#meter> a pg:Group ; lv2:name "Meter" .
 
