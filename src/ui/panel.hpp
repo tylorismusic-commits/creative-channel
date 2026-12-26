@@ -44,6 +44,8 @@ struct PanelState {
   bool namingPreset = false;
   std::string saveName;
   int presetScroll = 0;
+  bool presetScrollDrag = false;
+  double presetScrollGrab = 0.0;
   std::string presetNotice;
   int dragParam = -1;
   bool dragFader = false;
@@ -117,6 +119,7 @@ private:
 
   void drawFace(cairo_t* cr);
   void drawRackFrame(cairo_t* cr);
+  void drawC4cCell(cairo_t* cr, const Cell& c, const Shared& shared);
   void drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
                PanelState& state);
   void drawBayHeader(cairo_t* cr, int bay, const Rect& box,

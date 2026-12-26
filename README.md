@@ -81,7 +81,9 @@ COLOUR / COMP / EQ picks and all parameters. An edited state shows `*` next to
 the name. `SAVE` opens a name field in the header; Enter writes a user preset
 to `~/.config/creativechannel/presets` (or `$XDG_CONFIG_HOME/creativechannel/presets`).
 User presets appear under USER in the browser and right-clicking one deletes
-it. The `‹` / `›` arrows step through factory and user presets.
+it. The `‹` / `›` arrows step through factory and user presets.  The preset
+sheet scrolls with the mouse wheel, Up/Down and PageUp/PageDown keys, or by
+dragging its scrollbar.
 
 ## Editor and REAPER mixer strip
 
@@ -171,6 +173,10 @@ below 112 px; wider slots use two or three columns.  Each section and its
 knobs take the active model's faceplate colours (including the console EQ
 band colours), picker pills (Colour / Comp / EQ) cycle models on click
 (right-click cycles backwards), and double-click opens the floating editor.
+Pill, title and knob-label text is contrast-checked against its background,
+so module names such as Density and 76Blue stay legible on every skin.
+
+![MCP strip with Density colour and 76Blue compressor](docs/creative-channel-mcp-contrast.png)
 
 ## Parameter layout
 
@@ -184,7 +190,10 @@ band colours), picker pills (Colour / Comp / EQ) cycle models on click
 - 209..236 — Channel EQ (Focus) controls.
 - 237..239 — Dusk 4kE extra controls; its 12 band controls reuse the
   reserved contract slots 9..20 and become visible only with Dusk 4kE
-  loaded.  Total: 240 parameters.
+  loaded.
+- 240..244 — Channel 4 Comp controls (ratio, threshold, release, fast
+  attack, REL), visible only when that model is loaded.  Total: 245
+  parameters.
 
 Inactive models' parameters are stored and automated but hidden in CLAP
 (`CLAP_PARAM_IS_HIDDEN`, rescanned on picker changes) and in the editor;

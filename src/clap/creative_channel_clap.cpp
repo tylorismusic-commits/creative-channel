@@ -239,6 +239,14 @@ private:
           case ButtonPress: {
             const double lx = ev.xbutton.x / sc;
             const double ly = ev.xbutton.y / sc;
+            if (ev.xbutton.button == 4 || ev.xbutton.button == 5) {
+              if (panel_.wheel(shared_, state_, lx, ly,
+                               ev.xbutton.button == 4 ? 1.0 : -1.0)) {
+                dirty = true;
+                flushHost();
+              }
+              break;
+            }
             if (panel_.mouseDown(shared_, state_, lx, ly,
                                  ev.xbutton.button == 3 ? 3 : 1)) {
               dirty = true;
@@ -270,6 +278,10 @@ private:
             if (ks == XK_BackSpace) cp = 8;
             else if (ks == XK_Return || ks == XK_KP_Enter) cp = 13;
             else if (ks == XK_Escape) cp = 27;
+            else if (ks == XK_Up) cp = 1001;
+            else if (ks == XK_Down) cp = 1002;
+            else if (ks == XK_Page_Up) cp = 1003;
+            else if (ks == XK_Page_Down) cp = 1004;
             else if (n > 0) cp = static_cast<unsigned char>(buf[0]);
             if (cp && panel_.key(shared_, state_, cp)) {
               dirty = true;

@@ -206,6 +206,26 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
   `c4c_release`, `c4c_fast`, `c4c_rel`), hidden unless comp model 11 is
   selected; parameter total is now 245.
 
+### Fixed — preset browser scrolling, Channel 4 Comp face, MCP contrast
+
+- The preset browser sheet now scrolls in the editor: the CLAP and LV2 X11
+  event loops forward wheel buttons 4/5 to the panel (previously they were
+  treated as left clicks), the scrollbar can be dragged, and Up / Down /
+  PageUp / PageDown scroll the list.  Clicking blank space inside the sheet
+  no longer dismisses it.
+- Channel 4 Comp now closely follows the 500-series console channel dynamics
+  reference: charcoal brushed face, CHANNEL 4 / E-DYN nameplate with the
+  black round model selector, light grey knobs with white pointers and dot
+  rings, grey square FAST ATTK / REL / IN buttons, white COMP and
+  GATE / EXP bars, dual-column 20/14/10/6/3 dB LED ladder, and green
+  RANGE / THRESH / RELEASE / HOLD knobs with the GATE IN and FAST ATK
+  controls in the lower expander section; REL/Fast/In labels and scale end
+  marks match the hardware layout.
+- REAPER MCP/TCP embedded strip text is now contrast-checked against each
+  pill and card background, fixing invisible module names such as Density
+  (orange on orange) and 76Blue (dark on dark) and their section titles and
+  knob labels.
+
 ### Still to do
 
 - LV2 presets and LV2 state.

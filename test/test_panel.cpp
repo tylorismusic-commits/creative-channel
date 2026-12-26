@@ -117,15 +117,15 @@ int main(int argc, char** argv) {
   CHECK(panel.mouseUp(state), "release Channel 4 Ratio");
   CHECK(s.get(P_C4C_RATIO) > c4Ratio + 0.1, "Channel 4 Ratio raised");
   CHECK(s.get(P_C4C_FAST) < 0.5, "Fast Atk starts off");
-  CHECK(panel.mouseDown(s, state, 405.0, 291.0, 1), "click Fast Atk");
+  CHECK(panel.mouseDown(s, state, 418.0, 318.0, 1), "click Fast Atk");
   CHECK(s.get(P_C4C_FAST) > 0.5, "Fast Atk on");
   CHECK(s.get(P_C4C_REL) < 0.5, "REL starts off");
-  CHECK(panel.mouseDown(s, state, 300.0, 388.0, 1), "click REL");
+  CHECK(panel.mouseDown(s, state, 302.0, 256.0, 1), "click REL");
   CHECK(s.get(P_C4C_REL) > 0.5, "REL on");
   CHECK(s.get(P_COMP_IN) > 0.5, "comp in starts on");
-  CHECK(panel.mouseDown(s, state, 405.0, 388.0, 1), "click Channel 4 comp in");
+  CHECK(panel.mouseDown(s, state, 311.0, 390.0, 1), "click Channel 4 comp in");
   CHECK(s.get(P_COMP_IN) < 0.5, "comp in toggled off");
-  CHECK(panel.mouseDown(s, state, 405.0, 388.0, 1), "click comp in again");
+  CHECK(panel.mouseDown(s, state, 311.0, 390.0, 1), "click comp in again");
   CHECK(s.get(P_COMP_IN) > 0.5, "comp in back on");
 
   // --- end strip: DYN POST + OUTPUT fader --------------------------------
@@ -201,6 +201,20 @@ int main(int argc, char** argv) {
   CHECK(state.presetDirty, "edits mark the preset dirty");
   CHECK(panel.mouseDown(s, state, 250.0, 30.0, 1), "open preset browser");
   CHECK(state.presetBrowserOpen, "preset browser open");
+  panel.draw(cr, s, state);
+  // Wheel and scrollbar scrolling inside the preset sheet.
+  CHECK(state.presetScroll == 0, "preset list starts at top");
+  CHECK(panel.wheel(s, state, 500.0, 300.0, -1.0), "wheel down preset list");
+  CHECK(state.presetScroll == 1, "preset list scrolled down");
+  CHECK(panel.wheel(s, state, 500.0, 300.0, 1.0), "wheel up preset list");
+  CHECK(state.presetScroll == 0, "preset list scrolled back");
+  // Dragging the scrollbar thumb scrolls the sheet.
+  const double trackX = 204.0 + 10.0 + 700.0 - 2.0;
+  CHECK(panel.mouseDown(s, state, trackX, 140.0, 1), "grab preset scrollbar");
+  CHECK(panel.mouseMove(s, state, trackX, 400.0), "drag preset scrollbar");
+  CHECK(panel.mouseUp(state), "release preset scrollbar");
+  CHECK(state.presetScroll > 0, "scrollbar drag scrolled list");
+  state.presetScroll = 0;
   panel.draw(cr, s, state);
   // Rows: Vocal header (0), Vocal Air (1), Vocal Presence (2).
   const double presetRowY = 130.0 + 2 * 26.0 + 13.0;

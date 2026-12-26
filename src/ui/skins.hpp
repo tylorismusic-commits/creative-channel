@@ -200,11 +200,11 @@ inline constexpr Skin kCompSkins[12] = {
     // 11 Channel 4 Comp — 500-series console channel dynamics reference: dark
     // charcoal face, white legends, grey metal knobs with white pointers,
     // light grey square buttons with dark text.
-    {rgb(0.245, 0.25, 0.26), rgb(0.14, 0.145, 0.155), rgb(0.95, 0.96, 0.97),
-     rgb(0.76, 0.79, 0.82), rgb(0.86, 0.88, 0.90), rgb(0.60, 0.63, 0.66),
-     rgb(0.24, 0.26, 0.28), rgb(0.97, 0.97, 0.97), rgb(0.56, 0.58, 0.61),
-     rgb(0.88, 0.90, 0.92), rgb(0.08, 0.09, 0.10), rgb(0.05, 0.06, 0.07),
-     rgb(0.36, 0.38, 0.40), false}};
+    {rgb(0.265, 0.27, 0.27), rgb(0.155, 0.16, 0.16), rgb(0.95, 0.95, 0.94),
+     rgb(0.80, 0.81, 0.80), rgb(0.68, 0.69, 0.70), rgb(0.42, 0.44, 0.45),
+     rgb(0.97, 0.97, 0.96), rgb(0.76, 0.77, 0.77), rgb(0.07, 0.08, 0.08),
+     rgb(0.92, 0.93, 0.92), rgb(0.06, 0.07, 0.07), rgb(0.86, 0.88, 0.90),
+     rgb(0.36, 0.38, 0.39), false}};
 
 inline constexpr Skin kEqSkins[10] = {
     // 0 Graphic 10 — 500-series reference: black face, blue legends, silver

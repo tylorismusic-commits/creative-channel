@@ -21,6 +21,7 @@ static bool render(const std::string& fontDir, const std::string& path,
   s.set(P_COLOR_MODEL, colour);
   s.set(P_COMP_MODEL, comp);
   s.set(P_EQ_TYPE, eq);
+  if (comp == 11) s.compGrDb.store(7.5f);  // show the GR ladder lit
   ccs::ui::Panel panel;
   panel.loadFont(fontDir);
   ccs::ui::PanelState state;

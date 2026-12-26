@@ -50,6 +50,28 @@ constexpr double kPi = 3.14159265358979323846;
 inline void setRgb(cairo_t* cr, Rgb c, double a = 1.0) {
   cairo_set_source_rgba(cr, c.r, c.g, c.b, a);
 }
+inline double srgbLinear(double c) {
+  return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+inline double luminance(const Rgb& c) {
+  return 0.2126 * srgbLinear(c.r) + 0.7152 * srgbLinear(c.g) +
+         0.0722 * srgbLinear(c.b);
+}
+inline double contrast(const Rgb& a, const Rgb& b) {
+  const double la = luminance(a);
+  const double lb = luminance(b);
+  return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
+}
+// Keep pill / title text legible on every skin: use the intended ink when it
+// already has strong contrast, otherwise fall back to near-white or near-black
+// (whichever reads better on the background colour).
+inline Rgb readableText(const Rgb& bg, const Rgb& preferred) {
+  if (contrast(preferred, bg) >= 4.5) return preferred;
+  const Rgb dark{0.035, 0.04, 0.045};
+  const Rgb light{0.97, 0.97, 0.95};
+  return contrast(dark, bg) >= contrast(light, bg) ? dark : light;
+}
+
 inline Rgb mix(Rgb a, Rgb b, double t) {
   return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
           a.b + (b.b - a.b) * t};
@@ -423,9 +445,13 @@ private:
       embed_detail::setRgb(cr, embed_detail::kEdge, 0.85);
       cairo_set_line_width(cr, 1.0);
       cairo_stroke(cr);
+      const embed_detail::Rgb cardBg =
+          embed_detail::mix(top, bot, 0.35);
+      const embed_detail::Rgb titleInk =
+          embed_detail::readableText(cardBg, title);
       embed_detail::text(cr, font_, sec.x + 6.0,
                          sy + std::max(12.0, layout_.secHeadH - 2.5),
-                         std::clamp(viewW_ * 0.032, 7.8, 10.0), title,
+                         std::clamp(viewW_ * 0.032, 7.8, 10.0), titleInk,
                          embed_detail::fit(cr, sec.title, sec.w - 10.0), 2);
     }
   }
@@ -459,8 +485,16 @@ private:
         embed_detail::skinForCell(c, shared), c.bay,
         c.bay == 2 ? shared.eqModel() : -1, param,
         shared.get(P_4K_TYPE) > 0.5);
-    const embed_detail::Rgb legend = embed_detail::toRgb(sk.legend);
-    const embed_detail::Rgb dim = embed_detail::toRgb(sk.legendDim);
+    const embed_detail::Rgb cardBg = embed_detail::mix(
+        embed_detail::mix(embed_detail::kBoxHi,
+                          embed_detail::toRgb(sk.bodyTop), 0.62),
+        embed_detail::mix(embed_detail::kBox,
+                          embed_detail::toRgb(sk.bodyBottom), 0.62),
+        0.45);
+    const embed_detail::Rgb legend =
+        embed_detail::readableText(cardBg, embed_detail::toRgb(sk.legend));
+    const embed_detail::Rgb dim =
+        embed_detail::readableText(cardBg, embed_detail::toRgb(sk.legendDim));
 
     if (layout_.listMode) {
       // Large knob on the left, label and live value on the right.
@@ -598,14 +632,20 @@ private:
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
     const double fs = std::clamp(std::min(c.w * 0.105, ph * 0.50), 8.6, 11.5);
-    embed_detail::Rgb tc;
+    const embed_detail::Rgb pillBg = lit ? onBg : offBg;
+    embed_detail::Rgb preferred;
     if (lit) {
-      tc = embed_detail::toRgb(sk.btnTextOn);
+      preferred = embed_detail::toRgb(sk.btnTextOn);
     } else if (accentText) {
-      tc = embed_detail::toRgb(sk.lightFace ? sk.legend : sk.accent);
+      preferred = embed_detail::toRgb(sk.lightFace ? sk.legend : sk.accent);
     } else {
-      tc = embed_detail::toRgb(sk.btnText);
+      preferred = embed_detail::toRgb(sk.btnText);
     }
+    // Pickers show the selected module name (Density, 76Blue, ...) across
+    // wildly different skin button colours; guarantee high contrast there and
+    // on every other pill too.
+    const embed_detail::Rgb tc =
+        embed_detail::readableText(pillBg, preferred);
     embed_detail::text(cr, font_, c.x + c.w * 0.5, py + ph * 0.68, fs, tc,
                        embed_detail::fit(cr, textStr, c.w - 8.0), 0);
   }
