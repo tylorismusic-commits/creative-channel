@@ -423,9 +423,10 @@ private:
       embed_detail::setRgb(cr, embed_detail::kEdge, 0.85);
       cairo_set_line_width(cr, 1.0);
       cairo_stroke(cr);
-      embed_detail::text(cr, font_, sec.x + 6.0, sy + 11.5,
-                         std::clamp(viewW_ * 0.032, 7.5, 10.0), title,
-                         sec.title, 2);
+      embed_detail::text(cr, font_, sec.x + 6.0,
+                         sy + std::max(12.0, layout_.secHeadH - 2.5),
+                         std::clamp(viewW_ * 0.032, 7.8, 10.0), title,
+                         embed_detail::fit(cr, sec.title, sec.w - 10.0), 2);
     }
   }
 
@@ -556,8 +557,12 @@ private:
     bool lit = false;
     bool accentText = false;
     if (c.picker) {
-      textStr = c.label + ": " +
-                embed_detail::pickerCurrentName(shared, c.bay);
+      const char* modelName = embed_detail::pickerCurrentName(shared, c.bay);
+      if (layout_.listMode && c.w < 96.0) {
+        textStr = modelName;
+      } else {
+        textStr = c.label + ": " + modelName;
+      }
       accentText = true;
     } else if (embed_detail::isToggle(c.param)) {
       lit = v > 0.5;
@@ -575,7 +580,7 @@ private:
       }
       accentText = true;
     }
-    const double ph = std::min(c.h, 24.0);
+    const double ph = std::min(c.h, 26.0);
     const double py = y + (c.h - ph) * 0.5;
     embed_detail::roundRect(cr, c.x, py, c.w, ph, std::min(6.0, ph * 0.3));
     const auto offBg = embed_detail::toRgb(sk.btnOff);
@@ -592,7 +597,7 @@ private:
                          0.95);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
-    const double fs = std::clamp(c.w * 0.075, 7.5, 11.0);
+    const double fs = std::clamp(std::min(c.w * 0.105, ph * 0.50), 8.6, 11.5);
     embed_detail::Rgb tc;
     if (lit) {
       tc = embed_detail::toRgb(sk.btnTextOn);
@@ -602,7 +607,7 @@ private:
       tc = embed_detail::toRgb(sk.btnText);
     }
     embed_detail::text(cr, font_, c.x + c.w * 0.5, py + ph * 0.68, fs, tc,
-                       embed_detail::fit(cr, textStr, c.w - 6.0), 0);
+                       embed_detail::fit(cr, textStr, c.w - 8.0), 0);
   }
 
   void drawFader(cairo_t* cr, const Shared& shared, const embed::Cell& c,

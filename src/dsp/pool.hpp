@@ -30,9 +30,11 @@ enum class CompModel : int {
 
 inline constexpr int kCompModelCount = static_cast<int>(CompModel::Count);
 
+// Comp Suite-sourced models use the names Comp Suite currently displays;
+// the Focus-derived model is "Channel Comp".
 inline constexpr const char* kCompModelNames[] = {
-    "FET Blue", "FET Black", "Opto 2", "Opto 3", "Diode", "Bus VCA",
-    "Clean",    "Colour Comp", "Red VCA", "Drum Comp", "Channel Comp"};
+    "76Blue", "76Black", "2A", "3A", "Xpress", "VCA",
+    "Clean",  "Molot",   "Red", "Easy", "Channel Comp"};
 
 inline constexpr const char* kCompModelSources[] = {
     "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite",
@@ -68,10 +70,12 @@ enum class EqModel : int {
 
 inline constexpr int kEqModelCount = static_cast<int>(EqModel::Count);
 
+// EQ Suite-sourced models use the names EQ Suite currently displays, except
+// the two console EQs: Suite 4kG (G-series) and Dusk 4kE (Dusk 4K core).
 inline constexpr const char* kEqModelNames[] = {
-    "Graphic 10", "Passive Program", "Console G", "Classic 3-Band",
+    "Graphic 10", "Passive Program", "Suite 4kG", "Classic 3-Band",
     "AIR EQ", "Console 4-Band", "Stepped 3-Band", "Parallel Passive",
-    "Channel EQ", "4K Console"};
+    "Channel EQ", "Dusk 4kE"};
 
 inline constexpr const char* kEqModelSources[] = {
     "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite",

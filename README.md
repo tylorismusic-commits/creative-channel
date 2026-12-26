@@ -10,13 +10,13 @@ vertical strip with three swappable bays.
   Tape, Tape Sat, Valve Drive, Tube Drive, Fatten, Console Ch, Bloom, Density,
   Crush — formerly DuTape, Tape Head, Tube Driver, DaTube, Fattener, AC-1).
 - **Compressor** — pick any of Comp Suite's ten models or Focus Channel's
-  continuous VCA/FET compressor.  Displayed under neutral names: FET Blue,
-  FET Black, Opto 2, Opto 3, Diode, Bus VCA, Clean, Colour Comp, Red VCA,
-  Drum Comp, Channel Comp.
+  continuous VCA/FET compressor.  Displayed under neutral names: 76Blue,
+  76Black, 2A, 3A, Xpress, VCA, Clean, Molot, Red,
+  Easy, Channel Comp.
 - **EQ** — pick any of EQ Suite's eight models, the Focus Channel equaliser
-  (Channel EQ) or Suite Channel's 4K console EQ (4K Console), under neutral
-  names: Graphic 10, Passive Program, Console G, Classic 3-Band, AIR EQ,
-  Console 4-Band, Stepped 3-Band, Parallel Passive, Channel EQ, 4K Console.
+  (Channel EQ) or Suite Channel's 4K console EQ (Dusk 4kE), under neutral
+  names: Graphic 10, Passive Program, Suite 4kG, Classic 3-Band, AIR EQ,
+  Console 4-Band, Stepped 3-Band, Parallel Passive, Channel EQ, Dusk 4kE.
 
 Everything else is the fixed strip: input trim and polarity, a gate /
 expander / ducker, the Focus de-esser and THD drive, an independent strip
@@ -63,9 +63,9 @@ This installs `~/.clap/CreativeChannelSuite.clap` and
 
 | Bay | Source | Models |
 |---|---|---|
-| EQ | `eq-suite` @ `73d4b77` | Graphic 10, Passive Program, Console G, Classic 3-Band, AIR EQ, Console 4-Band, Stepped 3-Band, Parallel Passive |
-| EQ | `suite-control` @ `064798a` + `suite-channel` @ `74a95c0` + Dusk 4K core | Channel EQ, 4K Console |
-| Comp | `comp-suite` @ `14c04e2` + `suite-control` @ `064798a` | FET Blue, FET Black, Opto 2, Opto 3, Diode, Bus VCA, Clean, Colour Comp, Red VCA, Drum Comp, Channel Comp |
+| EQ | `eq-suite` @ `73d4b77` | Graphic 10, Passive Program, Suite 4kG, Classic 3-Band, AIR EQ, Console 4-Band, Stepped 3-Band, Parallel Passive |
+| EQ | `suite-control` @ `064798a` + `suite-channel` @ `74a95c0` + Dusk 4K core | Channel EQ, Dusk 4kE |
+| Comp | `comp-suite` @ `14c04e2` + `suite-control` @ `064798a` | 76Blue, 76Black, 2A, 3A, Xpress, VCA, Clean, Molot, Red, Easy, Channel Comp |
 | Colour | `patina` @ `27fe8e3` + `hearth-dsp` @ `f77afef` | Valve, Console, Bus, Tape, Transformer, Reel, Ember, Dual Tape, Tape Sat, Valve Drive, Tube Drive, Fatten, Console Ch, Bloom, Density, Crush |
 
 ## Plugin header and presets
@@ -85,15 +85,15 @@ it. The `‹` / `›` arrows step through factory and user presets.
 
 ![Creative Channel Suite — 3-bay 500-series rack + channel strip](docs/creative-channel.png)
 
-![Creative Channel Suite with Console G, Bus VCA and Console colour](docs/creative-channel-3bay.png)
+![Creative Channel Suite with Suite 4kG, VCA and Console colour](docs/creative-channel-3bay.png)
 
-![Creative Channel Suite with 4K Console, Bus VCA and Console colour](docs/creative-channel-4k.png)
+![Creative Channel Suite with Dusk 4kE, VCA and Console colour](docs/creative-channel-4k.png)
 
 ![Creative Channel Suite with Passive Program (Pultec-style)](docs/creative-channel-pultec.png)
 
 ![Creative Channel Suite with AIR EQ](docs/creative-channel-air.png)
 
-![Creative Channel Suite with Diode (PUMP-style) and Stepped 3-Band](docs/creative-channel-diode.png)
+![Creative Channel Suite with Xpress (PUMP-style) and Stepped 3-Band](docs/creative-channel-diode.png)
 
 ![Preset browser](docs/creative-channel-presets.png)
 
@@ -112,9 +112,9 @@ end**, 1128x760 at 1.0x:
   Polarity, Colour In) at the top and the **DE-ESSER / THD** stage at the
   bottom; the **COMPRESSOR** module carries the **GATE** at the bottom; the
   **EQUALISER** module is the picked EQ.  Both console EQ models use the knob
-  colours of their original plugins: **Console G** shows EQ Suite's band
+  colours of their original plugins: **Suite 4kG** shows EQ Suite's band
   accents (LF grey, LMF blue, HMF green, HF pink, HPF/LPF near-white) and
-  **4K Console** shows Suite Channel's 4K palette (LF amber, LMF blue, HMF
+  **Dusk 4kE** shows Suite Channel's 4K palette (LF amber, LMF blue, HMF
   green, HF red, HPF/LPF grey; the LF knob turns black in Black voicing).
   Bay knobs use the source panels' tick-ring, dark-skirt and coloured-cap
   construction.  Several modules follow 500-series hardware references in
@@ -128,12 +128,12 @@ end**, 1128x760 at 1.0x:
     (red), 160 Hz (green), 40 Hz (steel blue), SUB (black).
   - **Stepped 3-Band** — black face, blue legends, white caps with blue
     rings, HIGH at the top then MID, LOW and the band-pass switch.
-  - **Console G and 4K Console** — vertical console order: filters/voicing at
+  - **Suite 4kG and Dusk 4kE** — vertical console order: filters/voicing at
     the top, then HIGH, HMF, LMF and LOW at the bottom, with the original
     plugins' band knob colours.
-  - **FET Blue** — brushed-silver face with the bright blue top stripe
+  - **76Blue** — brushed-silver face with the bright blue top stripe
     behind the nameplate.
-  - **Diode** — black face, white legends, black knobs with white pointers,
+  - **Xpress** — black face, white legends, black knobs with white pointers,
     cyan accent bus with coloured dots, cyan buttons (PUMP-style 500-series
     layout and palette).
   - Stepped multi-position controls on the modules (Pultec boost/atten/freq,
@@ -178,8 +178,8 @@ band colours), picker pills (Colour / Comp / EQ) cycle models on click
 - 166..208 — colour block controls (every colour control except the primary
   `color_amount` slot at index 4).
 - 209..236 — Channel EQ (Focus) controls.
-- 237..239 — 4K Console extra controls; its 12 band controls reuse the
-  reserved contract slots 9..20 and become visible only with 4K Console
+- 237..239 — Dusk 4kE extra controls; its 12 band controls reuse the
+  reserved contract slots 9..20 and become visible only with Dusk 4kE
   loaded.  Total: 240 parameters.
 
 Inactive models' parameters are stored and automated but hidden in CLAP
@@ -194,9 +194,9 @@ names avoid manufacturer trademarks; the source column preserves attribution.
 
 | Bay | Source | Displayed models |
 |---|---|---|
-| EQ | `eq-suite` @ `73d4b77` | Graphic 10, Passive Program, Console G, Classic 3-Band, AIR EQ, Console 4-Band, Stepped 3-Band, Parallel Passive |
-| EQ | `suite-control` @ `064798a` + `suite-channel` @ `74a95c0` + Dusk 4K core | Channel EQ, 4K Console |
-| Comp | `comp-suite` @ `14c04e2` + `suite-control` @ `064798a` | FET Blue, FET Black, Opto 2, Opto 3, Diode, Bus VCA, Clean, Colour Comp, Red VCA, Drum Comp, Channel Comp |
+| EQ | `eq-suite` @ `73d4b77` | Graphic 10, Passive Program, Suite 4kG, Classic 3-Band, AIR EQ, Console 4-Band, Stepped 3-Band, Parallel Passive |
+| EQ | `suite-control` @ `064798a` + `suite-channel` @ `74a95c0` + Dusk 4K core | Channel EQ, Dusk 4kE |
+| Comp | `comp-suite` @ `14c04e2` + `suite-control` @ `064798a` | 76Blue, 76Black, 2A, 3A, Xpress, VCA, Clean, Molot, Red, Easy, Channel Comp |
 | Colour | `patina` @ `27fe8e3` + `hearth-dsp` @ `f77afef` | Valve, Console, Bus, Tape, Transformer, Reel, Ember, Dual Tape, Tape Sat, Valve Drive, Tube Drive, Fatten, Console Ch, Bloom, Density, Crush |
 
 ## Licence

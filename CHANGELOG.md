@@ -177,6 +177,19 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
   (or wheel) to step them, right-click for typed entry, double-click to reset.
   Two-position switches (bell, shelf, x3, band in, etc.) remain pills.
 
+### Changed — module names aligned with their source plugins; MCP legibility
+
+- Models pulled from EQ Suite and Comp Suite now use the names those plugins
+  display: Comp Suite — 76Blue, 76Black, 2A, 3A, Xpress, VCA, Clean, Molot,
+  Red, Easy; EQ Suite — Graphic 10, Passive Program, Classic 3-Band, AIR EQ,
+  Console 4-Band, Stepped 3-Band, Parallel Passive.  The two console EQs are
+  shown as **Suite 4kG** (G-series) and **Dusk 4kE** (Dusk 4K core), and the
+  Focus-derived models as Channel EQ and Channel Comp.
+- REAPER embedded strip legibility: larger pill fonts with minimum 8.6 px,
+  taller pills and extra space between section titles and the first row,
+  titles clipped to their section width, and picker pills showing just the
+  model name at narrow widths.
+
 ### Still to do
 
 - LV2 presets and LV2 state.

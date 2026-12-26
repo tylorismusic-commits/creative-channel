@@ -44,7 +44,7 @@ struct Rect {
 struct Layout {
   double width = 0.0, height = 0.0, pad = 0.0;
   double headY = 0.0, headH = 0.0;
-  double boxX = 0.0, boxW = 0.0;
+  double boxX = 0.0, boxW = 0.0, secHeadH = 16.0;
   bool listMode = false;
   Rect powerRect, busRect, meterRect;
   std::vector<Cell> cells;
@@ -187,8 +187,10 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   const double boxPad = clampd(W * 0.02, 1.5, 3.0);
   const double cx = L.boxX + boxPad;
   const double cw = L.boxW - 2.0 * boxPad;
-  const double secHeadH = clampd(W * 0.07, 11.0, 15.0);
-  const double pillH = list ? clampd(W * 0.20, 16.0, 22.0) : clampd(W * 0.13, 15.0, 22.0);
+  const double secHeadH = clampd(W * 0.075, 13.0, 17.0);
+  L.secHeadH = secHeadH;
+  const double pillH = list ? clampd(W * 0.23, 19.0, 24.0)
+                            : clampd(W * 0.13, 17.0, 23.0);
   const double rowGap = clampd(W * 0.014, 1.0, 2.5);
   const double sectionGap = clampd(W * 0.025, 2.0, 4.0);
   const double knobH = list ? clampd(W * 0.40, 30.0, 42.0)
@@ -207,7 +209,7 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     sec.y = y;
     sec.w = L.boxW;
     L.sections.push_back(sec);
-    y += secHeadH + boxPad * 0.5;
+    y += secHeadH + 4.0;
   };
   auto endSection = [&]() {
     L.sections.back().h = y - L.sections.back().y + boxPad;

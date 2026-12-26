@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
   char text[128] = {};
   check(params->value_to_text(plugin, ccs::P_COMP_MODEL, 2.0, text, sizeof(text)),
         "value_to_text");
-  check(std::strcmp(text, "Opto 2") == 0, "comp model label text");
+  check(std::strcmp(text, "2A") == 0, "comp model label text");
   double v = 0.0;
   check(params->text_to_value(plugin, ccs::P_EQ_TYPE, "Classic 3-Band", &v),
         "text_to_value eq model");

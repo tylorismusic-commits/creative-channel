@@ -157,14 +157,14 @@
         lv2:integer true ;
         lv2:scalePoint [ rdf:value 0 ; rdfs:label "Graphic 10" ] ,
             [ rdf:value 1 ; rdfs:label "Passive Program" ] ,
-            [ rdf:value 2 ; rdfs:label "Console G" ] ,
+            [ rdf:value 2 ; rdfs:label "Suite 4kG" ] ,
             [ rdf:value 3 ; rdfs:label "Classic 3-Band" ] ,
             [ rdf:value 4 ; rdfs:label "AIR EQ" ] ,
             [ rdf:value 5 ; rdfs:label "Console 4-Band" ] ,
             [ rdf:value 6 ; rdfs:label "Stepped 3-Band" ] ,
             [ rdf:value 7 ; rdfs:label "Parallel Passive" ] ,
             [ rdf:value 8 ; rdfs:label "Channel EQ" ] ,
-            [ rdf:value 9 ; rdfs:label "4K Console" ] ;
+            [ rdf:value 9 ; rdfs:label "Dusk 4kE" ] ;
         pg:group <https://github.com/tylorismusic-commits/creative-channel#eq> ;
     ] ,
     [
@@ -188,7 +188,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:dB ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -199,7 +199,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -211,7 +211,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -222,7 +222,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:dB ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -233,7 +233,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -243,7 +243,7 @@
         lv2:default 0.4 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -254,7 +254,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:dB ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -265,7 +265,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -275,7 +275,7 @@
         lv2:default 0.4 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -286,7 +286,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:dB ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -297,7 +297,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -309,7 +309,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -532,16 +532,16 @@
         lv2:minimum 0 ;
         lv2:maximum 10 ;
         lv2:integer true ;
-        lv2:scalePoint [ rdf:value 0 ; rdfs:label "FET Blue" ] ,
-            [ rdf:value 1 ; rdfs:label "FET Black" ] ,
-            [ rdf:value 2 ; rdfs:label "Opto 2" ] ,
-            [ rdf:value 3 ; rdfs:label "Opto 3" ] ,
-            [ rdf:value 4 ; rdfs:label "Diode" ] ,
-            [ rdf:value 5 ; rdfs:label "Bus VCA" ] ,
+        lv2:scalePoint [ rdf:value 0 ; rdfs:label "76Blue" ] ,
+            [ rdf:value 1 ; rdfs:label "76Black" ] ,
+            [ rdf:value 2 ; rdfs:label "2A" ] ,
+            [ rdf:value 3 ; rdfs:label "3A" ] ,
+            [ rdf:value 4 ; rdfs:label "Xpress" ] ,
+            [ rdf:value 5 ; rdfs:label "VCA" ] ,
             [ rdf:value 6 ; rdfs:label "Clean" ] ,
-            [ rdf:value 7 ; rdfs:label "Colour Comp" ] ,
-            [ rdf:value 8 ; rdfs:label "Red VCA" ] ,
-            [ rdf:value 9 ; rdfs:label "Drum Comp" ] ,
+            [ rdf:value 7 ; rdfs:label "Molot" ] ,
+            [ rdf:value 8 ; rdfs:label "Red" ] ,
+            [ rdf:value 9 ; rdfs:label "Easy" ] ,
             [ rdf:value 10 ; rdfs:label "Channel Comp" ] ;
         pg:group <https://github.com/tylorismusic-commits/creative-channel#comp> ;
     ] ,
@@ -1134,7 +1134,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1145,7 +1145,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:db ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1157,7 +1157,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1168,7 +1168,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1179,7 +1179,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:db ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1189,7 +1189,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1201,7 +1201,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1212,7 +1212,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1223,7 +1223,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:db ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1233,7 +1233,7 @@
         lv2:default 0.5 ;
         lv2:minimum 0 ;
         lv2:maximum 1 ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1245,7 +1245,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1256,7 +1256,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1267,7 +1267,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:db ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1279,7 +1279,7 @@
         lv2:maximum 1 ;
         lv2:integer true ;
         lv2:toggled true ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1290,7 +1290,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -1301,7 +1301,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#console_g> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#suite_4kg> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -2948,7 +2948,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -2959,7 +2959,7 @@
         lv2:minimum 0 ;
         lv2:maximum 1 ;
         units:unit units:Hz ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:InputPort , lv2:ControlPort ;
@@ -2972,7 +2972,7 @@
         lv2:integer true ;
         lv2:scalePoint [ rdf:value 0 ; rdfs:label "Brown" ] ,
             [ rdf:value 1 ; rdfs:label "Black" ] ;
-        pg:group <https://github.com/tylorismusic-commits/creative-channel#4k_console> ;
+        pg:group <https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> ;
     ] ,
     [
         a lv2:AudioPort , lv2:InputPort ;
@@ -3093,7 +3093,7 @@
 
 <https://github.com/tylorismusic-commits/creative-channel#eq> a pg:Group ; lv2:name "EQ" .
 
-<https://github.com/tylorismusic-commits/creative-channel#4k_console> a pg:Group ; lv2:name "4K Console" .
+<https://github.com/tylorismusic-commits/creative-channel#dusk_4ke> a pg:Group ; lv2:name "Dusk 4kE" .
 
 <https://github.com/tylorismusic-commits/creative-channel#comp> a pg:Group ; lv2:name "Comp" .
 
@@ -3113,7 +3113,7 @@
 
 <https://github.com/tylorismusic-commits/creative-channel#passive_program> a pg:Group ; lv2:name "Passive Program" .
 
-<https://github.com/tylorismusic-commits/creative-channel#console_g> a pg:Group ; lv2:name "Console G" .
+<https://github.com/tylorismusic-commits/creative-channel#suite_4kg> a pg:Group ; lv2:name "Suite 4kG" .
 
 <https://github.com/tylorismusic-commits/creative-channel#classic_3_band> a pg:Group ; lv2:name "Classic 3-Band" .
 

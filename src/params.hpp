@@ -240,12 +240,12 @@ inline constexpr const char* kColourLabels[] = {
     "Tube Drive", "Fatten", "Console Ch", "Bloom", "Density",
     "Crush"};
 inline constexpr const char* kCompModelLabels[] = {
-    "FET Blue", "FET Black", "Opto 2", "Opto 3", "Diode", "Bus VCA",
-    "Clean",    "Colour Comp", "Red VCA", "Drum Comp", "Channel Comp"};
+    "76Blue", "76Black", "2A", "3A", "Xpress", "VCA",
+    "Clean",  "Molot",   "Red", "Easy", "Channel Comp"};
 inline constexpr const char* kEqModelLabels[] = {
-    "Graphic 10", "Passive Program", "Console G", "Classic 3-Band",
+    "Graphic 10", "Passive Program", "Suite 4kG", "Classic 3-Band",
     "AIR EQ", "Console 4-Band", "Stepped 3-Band", "Parallel Passive",
-    "Channel EQ", "4K Console"};
+    "Channel EQ", "Dusk 4kE"};
 inline constexpr const char* kFeqSlopeLabels[] = {"ISA", "Wide"};
 inline constexpr const char* k4kTypeLabels[] = {"Brown", "Black"};
 inline constexpr const char* kCompTypeLabels[] = {"VCA", "FET"};
@@ -291,29 +291,29 @@ inline constexpr ParamSpec kFrontSpecs[kFrontCount] = {
     {"eq_in", "EQ In", "EQ", 0.0, 1.0, 1.0, true, false, true, nullptr, {}},
     // 4K EQ band slots carried by the contract; applicable only when the
     // 4K EQ model is loaded.
-    {"res_lf_gain", "LF Gain", "4K Console", 0.0, 1.0, 0.5, false, false, false,
+    {"res_lf_gain", "LF Gain", "Dusk 4kE", 0.0, 1.0, 0.5, false, false, false,
      "dB", {}},
-    {"res_lf_freq", "LF Freq", "4K Console", 0.0, 1.0, 0.7, false, false, false,
+    {"res_lf_freq", "LF Freq", "Dusk 4kE", 0.0, 1.0, 0.7, false, false, false,
      "Hz", {}},
-    {"res_lf_bell", "LF Bell", "4K Console", 0.0, 1.0, 0.0, true, false, true,
+    {"res_lf_bell", "LF Bell", "Dusk 4kE", 0.0, 1.0, 0.0, true, false, true,
      nullptr, {}},
-    {"res_lm_gain", "LMF Gain", "4K Console", 0.0, 1.0, 0.5, false, false, false,
+    {"res_lm_gain", "LMF Gain", "Dusk 4kE", 0.0, 1.0, 0.5, false, false, false,
      "dB", {}},
-    {"res_lm_freq", "LMF Freq", "4K Console", 0.0, 1.0, 0.637, false, false, false,
+    {"res_lm_freq", "LMF Freq", "Dusk 4kE", 0.0, 1.0, 0.637, false, false, false,
      "Hz", {}},
-    {"res_lm_q", "LMF Q", "4K Console", 0.0, 1.0, 0.4, false, false, false,
+    {"res_lm_q", "LMF Q", "Dusk 4kE", 0.0, 1.0, 0.4, false, false, false,
      nullptr, {}},
-    {"res_hm_gain", "HMF Gain", "4K Console", 0.0, 1.0, 0.5, false, false, false,
+    {"res_hm_gain", "HMF Gain", "Dusk 4kE", 0.0, 1.0, 0.5, false, false, false,
      "dB", {}},
-    {"res_hm_freq", "HMF Freq", "4K Console", 0.0, 1.0, 0.655, false, false, false,
+    {"res_hm_freq", "HMF Freq", "Dusk 4kE", 0.0, 1.0, 0.655, false, false, false,
      "Hz", {}},
-    {"res_hm_q", "HMF Q", "4K Console", 0.0, 1.0, 0.4, false, false, false,
+    {"res_hm_q", "HMF Q", "Dusk 4kE", 0.0, 1.0, 0.4, false, false, false,
      nullptr, {}},
-    {"res_hf_gain", "HF Gain", "4K Console", 0.0, 1.0, 0.5, false, false, false,
+    {"res_hf_gain", "HF Gain", "Dusk 4kE", 0.0, 1.0, 0.5, false, false, false,
      "dB", {}},
-    {"res_hf_freq", "HF Freq", "4K Console", 0.0, 1.0, 0.707, false, false, false,
+    {"res_hf_freq", "HF Freq", "Dusk 4kE", 0.0, 1.0, 0.707, false, false, false,
      "Hz", {}},
-    {"res_hf_bell", "HF Bell", "4K Console", 0.0, 1.0, 0.0, true, false, true,
+    {"res_hf_bell", "HF Bell", "Dusk 4kE", 0.0, 1.0, 0.0, true, false, true,
      nullptr, {}},
     {"comp_type", "Comp Type", "Comp", 0.0, 1.0, 0.0, true, false, false,
      nullptr, labels(kCompTypeLabels)},
@@ -423,7 +423,8 @@ constexpr std::array<ParamSpec, kEqParamCount> makeEqSpecs() {
     ParamSpec p{};
     p.symbol = s.symbol;
     p.name = s.name;
-    p.module = s.module;
+    // The G-series console EQ is displayed as "Suite 4kG".
+    p.module = (i >= 18 && i < 34) ? "Suite 4kG" : s.module;
     p.min = s.min;
     p.max = s.max;
     p.def = s.def;
@@ -587,9 +588,9 @@ inline constexpr ParamSpec kFeqSpecs[kFocusEqCount] = {
 };
 
 inline constexpr ParamSpec k4kSpecs[kEq4kExtraCount] = {
-    {"eq4k_hpf", "HPF", "4K Console", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
-    {"eq4k_lpf", "LPF", "4K Console", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
-    {"eq4k_type", "EQ Type", "4K Console", 0.0, 1.0, 0.0, true, false, false, nullptr,
+    {"eq4k_hpf", "HPF", "Dusk 4kE", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"eq4k_lpf", "LPF", "Dusk 4kE", 0.0, 1.0, 0.0, false, false, false, "Hz", {}},
+    {"eq4k_type", "EQ Type", "Dusk 4kE", 0.0, 1.0, 0.0, true, false, false, nullptr,
      labels(k4kTypeLabels)},
 };
 
