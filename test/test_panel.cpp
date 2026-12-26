@@ -83,7 +83,9 @@ int main(int argc, char** argv) {
 
   // --- COMPRESSOR module: ratio selector, AUTO toggle, GATE at bottom ---
   const double ratioBefore = s.get(P_COMP_RATIO);
-  CHECK(panel.mouseDown(s, state, 335.0, 190.0, 1), "click comp ratio");
+  CHECK(panel.mouseDown(s, state, 335.0, 225.0, 1), "grab comp ratio knob");
+  CHECK(panel.mouseMove(s, state, 335.0, 185.0), "drag comp ratio knob");
+  CHECK(panel.mouseUp(state), "release comp ratio knob");
   CHECK(std::fabs(s.get(P_COMP_RATIO) - ratioBefore) > 0.5,
         "comp ratio stepped");
   CHECK(s.get(P_COMP_AUTO) < 0.5, "comp auto starts off");
@@ -91,9 +93,11 @@ int main(int argc, char** argv) {
   CHECK(s.get(P_COMP_AUTO) > 0.5, "comp auto toggled on");
 
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 1, "gate starts Gate");
-  CHECK(panel.mouseDown(s, state, 420.0, 600.0, 1), "click gate mode");
+  CHECK(panel.mouseDown(s, state, 420.0, 620.0, 1), "grab gate mode knob");
+  CHECK(panel.mouseMove(s, state, 420.0, 585.0), "drag gate mode knob");
+  CHECK(panel.mouseUp(state), "release gate mode knob");
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 2,
-        "gate mode cycled to Ducker");
+        "gate mode stepped to Ducker");
   CHECK(s.get(P_GATE_IN) < 0.5, "gate starts off");
   CHECK(panel.mouseDown(s, state, 306.0, 600.0, 1), "click gate in");
   CHECK(s.get(P_GATE_IN) > 0.5, "gate toggled on");
@@ -133,9 +137,11 @@ int main(int argc, char** argv) {
   panel.draw(cr, s, state);
   const uint32_t lfGain = P_EQ_BASE + kEqModelFirst[6] + 1;
   const double before = s.get(lfGain);
-  CHECK(panel.mouseDown(s, state, 670.0, 460.0, 1), "click 550A LF Gain");
+  CHECK(panel.mouseDown(s, state, 670.0, 495.0, 1), "grab 550A LF Gain knob");
+  CHECK(panel.mouseMove(s, state, 670.0, 465.0), "drag 550A LF Gain knob");
+  CHECK(panel.mouseUp(state), "release 550A LF Gain knob");
   CHECK(std::fabs(s.get(lfGain) - before) > 0.001,
-        "stepped 3-band control changed");
+        "stepped 3-band knob changed");
 
   // --- Channel EQ (index 8) and 4K Console (index 9) ---------------------
   CHECK(panel.mouseDown(s, state, 650.0, 135.0, 1), "open EQ picker 2");

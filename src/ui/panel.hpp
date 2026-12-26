@@ -17,8 +17,8 @@
 
 namespace ccs::ui {
 
-enum class CellKind { Knob, Toggle, Select, Fader, VFader, HFader, Picker,
-                      PresetOpen, PresetPrev, PresetNext, PresetSave };
+enum class CellKind { Knob, StepKnob, Toggle, Select, Fader, VFader, HFader,
+                      Picker, PresetOpen, PresetPrev, PresetNext, PresetSave };
 
 struct Rect {
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;

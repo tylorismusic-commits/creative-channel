@@ -166,6 +166,17 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
 - Embedded MCP/TCP EQUALISER now uses the same block order as the editor for
   every EQ model (including HF-first console EQs and the AIR EQ order).
 
+### Fixed — stepped module controls are rotary knobs
+
+- Multi-position stepped controls on the modules now render as detented
+  rotary knobs with one tick mark per position instead of flat pills:
+  Pultec boost/atten/frequency and bandwidth selectors, 550A frequency/gain
+  controls, EQ mode/frequency switches, compressor ratio, 76 attack/release
+  steps, distortion, attack mode, stereo mode, drum type, character,
+  saturation, the AIR band selector and the gate mode switch.  Drag vertically
+  (or wheel) to step them, right-click for typed entry, double-click to reset.
+  Two-position switches (bell, shelf, x3, band in, etc.) remain pills.
+
 ### Still to do
 
 - LV2 presets and LV2 state.

@@ -590,6 +590,12 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
         impl_->labelStore.push_back(lab);
         c.label = impl_->labelStore.back().c_str();
         c.kind = kindFor(param);
+        // Multi-position stepped controls on the modules are detented rotary
+        // knobs (Pultec, 550A, ratio/attack switches, AIR band, ...), not
+        // flat pills; only the strip keeps selector pills for gate mode etc.
+        if (c.kind == CellKind::Select) {
+          c.kind = CellKind::StepKnob;
+        }
         if (param == P_COLOR_AMOUNT && bay == 0 && model == 5) {
           c.kind = CellKind::Toggle;  // Reel Type selector
         }
@@ -921,11 +927,19 @@ void Panel::drawKnob(cairo_t* cr, const Cell& c, const Shared& shared) {
   const double a0 = 135.0 * kPi / 180.0;
   const double a1 = 405.0 * kPi / 180.0;
 
-  // Scale tick ring around the knob, as on the source hardware panels.
+  // Scale tick ring around the knob, as on the source hardware panels.  A
+  // stepped control shows one detent tick per position (capped at 11).
+  int ticks = 10;
+  if (c.kind == CellKind::StepKnob) {
+    const int steps = s.labels.count > 1
+                          ? s.labels.count
+                          : static_cast<int>(std::lround(s.max - s.min)) + 1;
+    ticks = std::clamp(steps - 1, 4, 11);
+  }
   setRgb(cr, sk.legendDim, 0.55);
   cairo_set_line_width(cr, 1.0);
-  for (int i = 0; i <= 10; ++i) {
-    const double a = a0 + (a1 - a0) * i / 10.0;
+  for (int i = 0; i <= ticks; ++i) {
+    const double a = a0 + (a1 - a0) * i / ticks;
     cairo_new_path(cr);
     cairo_move_to(cr, cx + std::cos(a) * r * 1.12, cy + std::sin(a) * r * 1.12);
     cairo_line_to(cr, cx + std::cos(a) * r * 1.22, cy + std::sin(a) * r * 1.22);
@@ -1266,6 +1280,9 @@ void Panel::drawCell(cairo_t* cr, const Cell& c, const Shared& shared,
     case CellKind::Knob:
       if (c.style < 0) drawSuiteKnob(cr, c, shared);
       else drawKnob(cr, c, shared);
+      break;
+    case CellKind::StepKnob:
+      drawKnob(cr, c, shared);
       break;
     case CellKind::Toggle:
       if (c.param == P_ENABLED) break;
@@ -2073,9 +2090,10 @@ bool Panel::mouseDown(Shared& shared, PanelState& state, double x, double y,
   }
   if (button == 3) {
     const bool editable =
-        c->kind == CellKind::Knob || c->kind == CellKind::Toggle ||
-        c->kind == CellKind::Select || c->kind == CellKind::Fader ||
-        c->kind == CellKind::VFader || c->kind == CellKind::HFader;
+        c->kind == CellKind::Knob || c->kind == CellKind::StepKnob ||
+        c->kind == CellKind::Toggle || c->kind == CellKind::Select ||
+        c->kind == CellKind::Fader || c->kind == CellKind::VFader ||
+        c->kind == CellKind::HFader;
     if (!editable) return false;
     state.editParam = static_cast<int>(c->param);
     state.editText = formatEditValue(shared, c->param, shared.get(c->param));
@@ -2137,8 +2155,9 @@ bool Panel::mouseMove(Shared& shared, PanelState& state, double x, double y) {
   const Cell* c = nullptr;
   for (const Cell& cell : impl_->cells) {
     if (static_cast<int>(cell.param) == state.dragParam &&
-        (cell.kind == CellKind::Knob || cell.kind == CellKind::Fader ||
-         cell.kind == CellKind::VFader || cell.kind == CellKind::HFader)) {
+        (cell.kind == CellKind::Knob || cell.kind == CellKind::StepKnob ||
+         cell.kind == CellKind::Fader || cell.kind == CellKind::VFader ||
+         cell.kind == CellKind::HFader)) {
       c = &cell;
       break;
     }
@@ -2208,8 +2227,9 @@ bool Panel::wheel(Shared& shared, PanelState& state, double x, double y,
     cycleSelect(shared, c->param, dir);
     return true;
   }
-  if (c->kind == CellKind::Knob || c->kind == CellKind::Fader ||
-      c->kind == CellKind::VFader || c->kind == CellKind::HFader) {
+  if (c->kind == CellKind::Knob || c->kind == CellKind::StepKnob ||
+      c->kind == CellKind::Fader || c->kind == CellKind::VFader ||
+      c->kind == CellKind::HFader) {
     const ParamSpec& s = spec(c->param);
     if (s.stepped) {
       shared.set(c->param, shared.get(c->param) + dir);

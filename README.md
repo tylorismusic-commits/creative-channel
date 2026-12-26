@@ -89,6 +89,8 @@ it. The `‹` / `›` arrows step through factory and user presets.
 
 ![Creative Channel Suite with 4K Console, Bus VCA and Console colour](docs/creative-channel-4k.png)
 
+![Creative Channel Suite with Passive Program (Pultec-style)](docs/creative-channel-pultec.png)
+
 ![Creative Channel Suite with AIR EQ](docs/creative-channel-air.png)
 
 ![Creative Channel Suite with Diode (PUMP-style) and Stepped 3-Band](docs/creative-channel-diode.png)
@@ -134,6 +136,11 @@ end**, 1128x760 at 1.0x:
   - **Diode** — black face, white legends, black knobs with white pointers,
     cyan accent bus with coloured dots, cyan buttons (PUMP-style 500-series
     layout and palette).
+  - Stepped multi-position controls on the modules (Pultec boost/atten/freq,
+    550A frequency/gain, ratio/attack switches, AIR band, etc.) are drawn as
+    **detented rotary knobs** with one tick per position: drag vertically or
+    use the wheel to step, right-click to type, double-click to reset.  Only
+    two-position switches stay as pills.
 - **The end strip** is drawn in Suite Channel's faceplate language: charcoal
   gradient plate with corner screws, translucent black sections with legend-
   colour titles and underlines, tick-ring knobs with dark skirts and
