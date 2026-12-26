@@ -133,6 +133,36 @@ const Rect kBayEq{498, 48, 356, 604};
 const Rect kStrip{874, 12, 242, 676};
 const Rect kSheetNeutral{0, 0, 0, 0};
 
+// Suite Channel's coloured accents per Patina colour; Suite Rack colours use
+// their module accent.
+Rgb stripAccentFor(const Shared& shared) {
+  static const Rgb patina[5] = {{0.90, 0.55, 0.22}, {0.30, 0.76, 0.66},
+                                {0.40, 0.62, 0.92}, {0.72, 0.48, 0.88},
+                                {0.38, 0.66, 0.54}};
+  const int m = shared.colourModel();
+  if (m < 5) return patina[m];
+  return colourSkin(m).btnOn;
+}
+
+struct KnobPal {
+  Rgb cap, edge, ind;
+};
+// Suite Channel knob caps: gate green, filters light grey, the rest blue.
+KnobPal stripPalette(uint32_t p) {
+  switch (p) {
+    case P_GATE_THRESHOLD:
+    case P_GATE_RANGE:
+    case P_GATE_RELEASE:
+    case P_GATE_HOLD:
+      return {{0.26, 0.56, 0.30}, {0.06, 0.22, 0.09}, {0.90, 1.0, 0.88}};
+    case P_HPF:
+    case P_LPF:
+      return {{0.72, 0.74, 0.76}, {0.40, 0.42, 0.45}, {0.10, 0.11, 0.12}};
+    default:
+      return {{0.20, 0.52, 0.82}, {0.07, 0.27, 0.46}, {0.92, 0.96, 1.0}};
+  }
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -313,9 +343,33 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
   const double gapH = blockCount > 1 ? (blockCount - 1) * 6.0 : 0.0;
   const double titleH = titleCount * 18.0;
   const double avail = bodyBottom - bodyTop - titleH - gapH - totalRows * 2.0;
+  if (faderMode) {
+    // API 560: ten horizontal band sliders stacked down the module.
+    Caption cap;
+    cap.r = {innerX, bodyTop + 1, innerW, 13};
+    cap.text = "GRAPHIC EQUALISER";
+    cap.style = model;
+    cap.size = 8.0;
+    impl_->captions.push_back(cap);
+    const double top = bodyTop + 18.0;
+    const double rowH = (bodyBottom - top) / 10.0;
+    for (int i = 0; i < 10; ++i) {
+      const uint32_t param = P_EQ_BASE + static_cast<uint32_t>(i);
+      Cell c;
+      c.kind = CellKind::HFader;
+      c.param = param;
+      c.bay = bay;
+      c.style = model;
+      impl_->labelStore.push_back(faderShortName(spec(param).name));
+      c.label = impl_->labelStore.back().c_str();
+      c.r = {innerX, top + i * rowH, innerW, rowH};
+      impl_->cells.push_back(c);
+    }
+    return;
+  }
+
   const double maxCell = bay == 0 ? 118.0 : (bay == 1 ? 98.0 : 86.0);
-  double cellH = faderMode ? avail
-                           : std::clamp(avail / std::max(1, totalRows), 40.0, maxCell);
+  double cellH = std::clamp(avail / std::max(1, totalRows), 40.0, maxCell);
   double used = titleH + gapH + totalRows * (cellH + 2.0);
   double cursor = bodyTop + std::max(0.0, (bodyBottom - bodyTop - used) * 0.5);
 
@@ -351,7 +405,7 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
                                  : std::string(
                                        bayControlLabel(bay, model, param))));
         c.label = impl_->labelStore.back().c_str();
-        c.kind = faderMode ? CellKind::VFader : kindFor(param);
+        c.kind = kindFor(param);
         if (param == P_COLOR_AMOUNT && bay == 0 && model == 5) {
           c.kind = CellKind::Toggle;  // Reel Type selector
         }
@@ -382,19 +436,19 @@ void Panel::layoutStrip(const Shared& shared) {
 
   const double innerX = 884.0;
   const double innerW = 222.0;
-  double y = 72.0;
+  double y = 68.0;
   const int nBlocks = static_cast<int>(sizeof(kStripBlocks) /
                                        sizeof(kStripBlocks[0]));
   for (int b = 0; b < nBlocks; ++b) {
     const BlockDef& blk = kStripBlocks[b];
     const int rows = (blk.n + blk.cols - 1) / blk.cols;
-    const double secH = 16.0 + rows * 47.0 + 4.0;
+    const double secH = 28.0 + rows * 46.0 + 2.0;
     Impl::StripSection sec;
     sec.r = {880, y, 230, secH};
     sec.title = blk.title;
     impl_->stripSections.push_back(sec);
     const double cellW = innerW / blk.cols;
-    double cy = y + 16.0;
+    double cy = y + 28.0;
     for (int row = 0; row < rows; ++row) {
       const int first = row * blk.cols;
       const int count = std::min(blk.cols, blk.n - first);
@@ -427,9 +481,9 @@ void Panel::layoutStrip(const Shared& shared) {
           default: label = spec(param).name; break;
         }
         add(kindFor(param), param, label, innerX + offset + j * cellW + 1,
-            cy, cellW - 2, 46);
+            cy, cellW - 2, 45);
       }
-      cy += 47.0;
+      cy += 46.0;
     }
     y += secH + 4.0;
   }
@@ -441,11 +495,11 @@ void Panel::layoutStrip(const Shared& shared) {
   sec.r = {880, outY, 230, outH};
   sec.title = "OUTPUT";
   impl_->stripSections.push_back(sec);
-  add(CellKind::Toggle, P_LIMITER_ON, "LIMIT", 1032, outY + 3, 70, 24);
-  const double faderTop = outY + 22.0;
+  add(CellKind::Toggle, P_LIMITER_ON, "LIMIT", 1036, outY + 6, 66, 24);
+  const double faderTop = outY + 30.0;
   const double faderH = std::max(48.0, 684.0 - faderTop);
-  add(CellKind::Fader, P_OUTPUT, "OUTPUT", 888, faderTop, 62, faderH);
-  impl_->meterRect = {954, faderTop + 2, 152, faderH - 4};
+  add(CellKind::Fader, P_OUTPUT, "OUTPUT", 886, faderTop, 74, faderH);
+  impl_->meterRect = {962, faderTop, 144, faderH};
 }
 
 const Cell* Panel::hit(double x, double y) const {
@@ -638,53 +692,67 @@ void Panel::drawKnob(cairo_t* cr, const Cell& c, const Shared& shared) {
   const ParamSpec& s = spec(c.param);
   const double v = shared.get(c.param);
   const double frac = clamp01((v - s.min) / std::max(1e-9, s.max - s.min));
-  const bool stripCell = c.style < 0;
   const double cx = c.r.x + c.r.w * 0.5;
-  const double r = stripCell
-                       ? std::clamp(std::min(c.r.h * 0.30, c.r.w * 0.34), 9.0, 14.0)
-                       : std::clamp(std::min(c.r.h * 0.28, c.r.w * 0.36), 10.0, 26.0);
-  const double cy = c.r.y + (stripCell ? c.r.h * 0.36 + 2.0
-                                       : std::min(c.r.h * 0.40, r + 14.0));
+  const double r = std::clamp(std::min(c.r.h * 0.28, c.r.w * 0.34), 10.0, 24.0);
+  const double cy = c.r.y + std::min(c.r.h * 0.40, r + 14.0);
   const double a0 = 135.0 * kPi / 180.0;
   const double a1 = 405.0 * kPi / 180.0;
-  cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-  cairo_set_line_width(cr, std::clamp(r * 0.19, 2.2, 4.2));
-  cairo_arc(cr, cx, cy, r, a0, a1);
-  setRgb(cr, mixc(sk.bodyBottom, rgb(0, 0, 0), 0.35), 0.95);
-  cairo_stroke(cr);
-  cairo_arc(cr, cx, cy, r, a0, a0 + (a1 - a0) * frac);
-  setRgb(cr, sk.accent);
-  cairo_stroke(cr);
-  // Cap.
+
+  // Scale tick ring around the knob, as on the source hardware panels.
+  setRgb(cr, sk.legendDim, 0.55);
+  cairo_set_line_width(cr, 1.0);
+  for (int i = 0; i <= 10; ++i) {
+    const double a = a0 + (a1 - a0) * i / 10.0;
+    cairo_new_path(cr);
+    cairo_move_to(cr, cx + std::cos(a) * r * 1.12, cy + std::sin(a) * r * 1.12);
+    cairo_line_to(cr, cx + std::cos(a) * r * 1.22, cy + std::sin(a) * r * 1.22);
+    cairo_stroke(cr);
+  }
+  // Drop shadow.
+  cairo_new_path(cr);
+  cairo_arc(cr, cx + 0.5, cy + 1.5, r * 1.02, 0, 2 * kPi);
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.22);
+  cairo_fill(cr);
+  // Dark cylindrical skirt.
+  const Rgb skirt = mixc(sk.bodyBottom, rgb(0.02, 0.02, 0.03), 0.45);
+  cairo_pattern_t* body = cairo_pattern_create_linear(0, cy - r, 0, cy + r);
+  const Rgb top = mixc(skirt, rgb(1, 1, 1), 0.16);
+  const Rgb bot = mixc(skirt, rgb(0, 0, 0), 0.30);
+  cairo_pattern_add_color_stop_rgb(body, 0.0, top.r, top.g, top.b);
+  cairo_pattern_add_color_stop_rgb(body, 1.0, bot.r, bot.g, bot.b);
+  cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+  cairo_set_source(cr, body);
+  cairo_fill(cr);
+  cairo_pattern_destroy(body);
+  // Coloured cap.
   cairo_pattern_t* pat = cairo_pattern_create_radial(
-      cx - r * 0.3, cy - r * 0.35, r * 0.12, cx, cy, r * 0.86);
-  cairo_pattern_add_color_stop_rgb(pat, 0.0, mixc(sk.knobCap, rgb(1, 1, 1), 0.28).r,
-                                   mixc(sk.knobCap, rgb(1, 1, 1), 0.28).g,
-                                   mixc(sk.knobCap, rgb(1, 1, 1), 0.28).b);
-  cairo_pattern_add_color_stop_rgb(pat, 0.65, sk.knobCap.r, sk.knobCap.g, sk.knobCap.b);
-  cairo_pattern_add_color_stop_rgb(pat, 1.0, mixc(sk.knobCap, rgb(0, 0, 0), 0.4).r,
-                                   mixc(sk.knobCap, rgb(0, 0, 0), 0.4).g,
-                                   mixc(sk.knobCap, rgb(0, 0, 0), 0.4).b);
+      cx - r * 0.35, cy - r * 0.40, r * 0.05, cx, cy, r * 0.98);
+  const Rgb hi = mixc(sk.knobCap, rgb(1, 1, 1), 0.24);
+  cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
+  cairo_pattern_add_color_stop_rgb(pat, 0.75, sk.knobCap.r, sk.knobCap.g,
+                                   sk.knobCap.b);
+  cairo_pattern_add_color_stop_rgb(pat, 1.0, sk.knobEdge.r, sk.knobEdge.g,
+                                   sk.knobEdge.b);
   cairo_arc(cr, cx, cy, r * 0.82, 0, 2 * kPi);
   cairo_set_source(cr, pat);
   cairo_fill_preserve(cr);
   cairo_pattern_destroy(pat);
-  setRgb(cr, sk.knobEdge);
+  setRgb(cr, mixc(sk.knobEdge, rgb(0, 0, 0), 0.35), 0.7);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
+  // Pointer.
   const double ang = a0 + (a1 - a0) * frac;
-  cairo_move_to(cr, cx + std::cos(ang) * r * 0.28, cy + std::sin(ang) * r * 0.28);
-  cairo_line_to(cr, cx + std::cos(ang) * r * 0.70, cy + std::sin(ang) * r * 0.70);
+  cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+  cairo_move_to(cr, cx + std::cos(ang) * r * 0.26, cy + std::sin(ang) * r * 0.26);
+  cairo_line_to(cr, cx + std::cos(ang) * r * 0.78, cy + std::sin(ang) * r * 0.78);
   setRgb(cr, sk.knobIndicator);
   cairo_set_line_width(cr, std::clamp(r * 0.14, 1.8, 3.0));
   cairo_stroke(cr);
-
   cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
+
   const double narrow = c.r.w < 70.0 ? 8.2 : 10.0;
-  const double labelSize =
-      stripCell ? 8.0 : std::min(std::clamp(r * 0.60, 7.8, 10.0), narrow);
-  const double valueSize =
-      stripCell ? 8.8 : std::min(std::clamp(r * 0.70, 8.8, 11.5), narrow + 1.4);
+  const double labelSize = std::min(std::clamp(r * 0.50, 7.8, 9.6), narrow);
+  const double valueSize = std::min(std::clamp(r * 0.58, 8.6, 11.0), narrow + 1.4);
   const std::string l = fitText(cr, upper(c.label ? c.label : s.name), c.r.w - 3);
   text(cr, impl_->font, cx, c.r.y + c.r.h - 11, labelSize, sk.legendDim,
        l.c_str(), 0);
@@ -725,42 +793,194 @@ void Panel::drawPill(cairo_t* cr, const Cell& c, const Shared& shared,
   }
 }
 
-void Panel::drawFader(cairo_t* cr, const Cell& c, const Shared& shared) {
+void Panel::drawSuiteKnob(cairo_t* cr, const Cell& c, const Shared& shared) {
+  cairo_new_path(cr);
+  const ParamSpec& s = spec(c.param);
+  const double v = shared.get(c.param);
+  const double frac = clamp01((v - s.min) / std::max(1e-9, s.max - s.min));
+  const KnobPal pal = stripPalette(c.param);
+  const Rgb legend = kStripSkin.legend;
+  const Rgb legendDim = kStripSkin.legendDim;
+  const double cx = c.r.x + c.r.w * 0.5;
+  const double cy = c.r.y + c.r.h * 0.36 + 2.0;
+  const double r = std::clamp(std::min(c.r.h * 0.30, c.r.w * 0.34), 9.0, 14.0);
+  const double a0 = 135.0 * kPi / 180.0;
+  const double a1 = 405.0 * kPi / 180.0;
+  setRgb(cr, legendDim, 0.55);
+  cairo_set_line_width(cr, 1.0);
+  for (int i = 0; i <= 10; ++i) {
+    const double a = a0 + (a1 - a0) * i / 10.0;
+    cairo_new_path(cr);
+    cairo_move_to(cr, cx + std::cos(a) * r * 1.10, cy + std::sin(a) * r * 1.10);
+    cairo_line_to(cr, cx + std::cos(a) * r * 1.19, cy + std::sin(a) * r * 1.19);
+    cairo_stroke(cr);
+  }
+  cairo_new_path(cr);
+  cairo_arc(cr, cx + 0.5, cy + 1.5, r * 1.03, 0, 2 * kPi);
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.20);
+  cairo_fill(cr);
+  const Rgb skirt{0.10, 0.12, 0.14};
+  cairo_pattern_t* body = cairo_pattern_create_linear(0, cy - r, 0, cy + r);
+  const Rgb top = mixc(skirt, rgb(1, 1, 1), 0.16);
+  const Rgb bot = mixc(skirt, rgb(0, 0, 0), 0.30);
+  cairo_pattern_add_color_stop_rgb(body, 0.0, top.r, top.g, top.b);
+  cairo_pattern_add_color_stop_rgb(body, 1.0, bot.r, bot.g, bot.b);
+  cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+  cairo_set_source(cr, body);
+  cairo_fill_preserve(cr);
+  cairo_pattern_destroy(body);
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.45);
+  cairo_set_line_width(cr, 1.0);
+  cairo_stroke(cr);
+  cairo_pattern_t* cap = cairo_pattern_create_radial(
+      cx - r * 0.35, cy - r * 0.40, r * 0.05, cx, cy, r * 0.98);
+  const Rgb hi = mixc(pal.cap, rgb(1, 1, 1), 0.24);
+  cairo_pattern_add_color_stop_rgb(cap, 0.0, hi.r, hi.g, hi.b);
+  cairo_pattern_add_color_stop_rgb(cap, 0.75, pal.cap.r, pal.cap.g, pal.cap.b);
+  cairo_pattern_add_color_stop_rgb(cap, 1.0, pal.edge.r, pal.edge.g, pal.edge.b);
+  cairo_arc(cr, cx, cy, r * 0.82, 0, 2 * kPi);
+  cairo_set_source(cr, cap);
+  cairo_fill(cr);
+  cairo_pattern_destroy(cap);
+  const double ang = a0 + (a1 - a0) * frac;
+  cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+  cairo_move_to(cr, cx + std::cos(ang) * r * 0.26, cy + std::sin(ang) * r * 0.26);
+  cairo_line_to(cr, cx + std::cos(ang) * r * 0.78, cy + std::sin(ang) * r * 0.78);
+  setRgb(cr, pal.ind);
+  cairo_set_line_width(cr, 2.0);
+  cairo_stroke(cr);
+  cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
+  const std::string l = fitText(cr, upper(c.label ? c.label : s.name), c.r.w - 3);
+  text(cr, impl_->font, cx, c.r.y + c.r.h - 11, 8.4, legend, l.c_str(), 0);
+  const std::string val =
+      fitText(cr, formatParamValue(shared, c.param, v), c.r.w - 2);
+  text(cr, impl_->font, cx, c.r.y + c.r.h - 1, 8.2, legendDim, val.c_str(), 0);
+}
+
+void Panel::drawHFader(cairo_t* cr, const Cell& c, const Shared& shared) {
   cairo_new_path(cr);
   const Skin& sk = skinOf(c);
   const ParamSpec& s = spec(c.param);
   const double v = shared.get(c.param);
   const double frac = clamp01((v - s.min) / std::max(1e-9, s.max - s.min));
-  const double x = c.r.x + c.r.w * 0.5;
-  const double top = c.r.y + 8.0;
-  const double bot = c.r.y + c.r.h - 26.0;
-  roundRect(cr, x - 4.0, top, 8.0, bot - top, 4.0);
-  setRgb(cr, rgb(0.04, 0.05, 0.065));
+  const double cy = c.r.y + c.r.h * 0.5;
+  const double labelW = 32.0;
+  const double valW = 48.0;
+  const double tx0 = c.r.x + labelW;
+  const double tx1 = c.r.x + c.r.w - valW;
+  text(cr, impl_->font, c.r.x + labelW - 6, cy + 3.2, 8.6, sk.legend,
+       c.label ? c.label : "", 1);
+  roundRect(cr, tx0, cy - 3.0, tx1 - tx0, 6.0, 3.0);
+  setRgb(cr, mixc(sk.bodyBottom, rgb(0, 0, 0), 0.55));
   cairo_fill(cr);
-  roundRect(cr, x - 2.0, bot - (bot - top) * frac, 4.0, (bot - top) * frac, 2.0);
-  setRgb(cr, sk.accent, 0.75);
-  cairo_fill(cr);
-  const double ty = bot - (bot - top) * frac;
-  roundRect(cr, x - 17.0, ty - 9.0, 34.0, 18.0, 4.0);
-  cairo_pattern_t* pat = cairo_pattern_create_linear(0, ty - 9, 0, ty + 9);
-  cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.62, 0.65, 0.70);
-  cairo_pattern_add_color_stop_rgb(pat, 0.5, 0.36, 0.39, 0.44);
-  cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.22, 0.24, 0.28);
+  // Scale marks: ends and 0 dB centre.
+  for (double t : {0.0, 0.5, 1.0}) {
+    const double x = tx0 + (tx1 - tx0) * t;
+    cairo_new_path(cr);
+    cairo_move_to(cr, x, cy - (t == 0.5 ? 9.0 : 6.0));
+    cairo_line_to(cr, x, cy + (t == 0.5 ? 9.0 : 6.0));
+    setRgb(cr, sk.legendDim, 0.6);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+  }
+  const double px = tx0 + (tx1 - tx0) * frac;
+  roundRect(cr, px - 6.0, cy - 10.0, 12.0, 20.0, 2.5);
+  cairo_pattern_t* pat = cairo_pattern_create_linear(0, cy - 10, 0, cy + 10);
+  const Rgb hi = mixc(sk.knobCap, rgb(1, 1, 1), 0.30);
+  const Rgb lo = mixc(sk.knobCap, rgb(0, 0, 0), 0.40);
+  cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
+  cairo_pattern_add_color_stop_rgb(pat, 0.5, sk.knobCap.r, sk.knobCap.g,
+                                   sk.knobCap.b);
+  cairo_pattern_add_color_stop_rgb(pat, 1.0, lo.r, lo.g, lo.b);
   cairo_set_source(cr, pat);
   cairo_fill_preserve(cr);
   cairo_pattern_destroy(pat);
-  setRgb(cr, rgb(0.06, 0.07, 0.09));
+  setRgb(cr, mixc(sk.knobCap, rgb(0, 0, 0), 0.55), 0.9);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
   cairo_new_path(cr);
-  cairo_rectangle(cr, x - 12.0, ty - 1.0, 24.0, 2.0);
+  cairo_rectangle(cr, px - 4.0, cy - 1.3, 8.0, 2.6);
   setRgb(cr, sk.accent);
   cairo_fill(cr);
-  text(cr, impl_->font, x, c.r.y + c.r.h - 15, 8.2, sk.legendDim,
-       upper(c.label ? c.label : "OUTPUT").c_str(), 0);
+  text(cr, impl_->font, c.r.x + c.r.w - 2, cy + 3.2, 8.4, sk.legend,
+       formatParamValue(shared, c.param, v).c_str(), 1);
+}
+
+void Panel::drawFader(cairo_t* cr, const Cell& c, const Shared& shared) {
+  cairo_new_path(cr);
+  const Rgb legend = kStripSkin.legend;
+  const Rgb legendDim = kStripSkin.legendDim;
+  const ParamSpec& s = spec(c.param);
+  const double v = shared.get(c.param);
+  const double frac = clamp01((v - s.min) / std::max(1e-9, s.max - s.min));
+  const double cx = c.r.x + c.r.w * 0.50;
+  const double top = c.r.y + 12.0;
+  const double bottom = c.r.y + c.r.h - 30.0;
+  const double hy = bottom - frac * (bottom - top);
+  // Left scale line with ticks (Suite Channel long fader).
+  cairo_set_source_rgba(cr, 1, 1, 1, 0.14);
+  cairo_set_line_width(cr, 1.0);
+  cairo_move_to(cr, cx - 26.0, top);
+  cairo_line_to(cr, cx - 26.0, bottom);
+  cairo_stroke(cr);
+  for (int i = 0; i <= 8; ++i) {
+    const double ty = bottom - (i / 8.0) * (bottom - top);
+    const double len = (i == 4) ? 7.0 : 4.0;
+    cairo_move_to(cr, cx - 26.0, ty);
+    cairo_line_to(cr, cx - 26.0 + len, ty);
+    cairo_stroke(cr);
+  }
+  // Groove.
+  roundRect(cr, cx - 5.0, top, 10.0, bottom - top, 3.0);
+  setRgb(cr, rgb(0.035, 0.038, 0.045), 0.98);
+  cairo_fill(cr);
+  cairo_set_source_rgba(cr, 1, 1, 1, 0.08);
+  cairo_set_line_width(cr, 1.0);
+  cairo_move_to(cr, cx - 4.5, top + 3);
+  cairo_line_to(cr, cx - 4.5, bottom - 3);
+  cairo_stroke(cr);
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.9);
+  cairo_move_to(cr, cx, top + 3);
+  cairo_line_to(cr, cx, bottom - 3);
+  cairo_stroke(cr);
+  // Thumb: dark cap with a light ribbed grip.
+  const double kH = 36.0;
+  roundRect(cr, cx - 11.0, hy - kH * 0.5, 22.0, kH, 3.0);
+  cairo_pattern_t* cap = cairo_pattern_create_linear(0, hy - kH * 0.5, 0,
+                                                     hy + kH * 0.5);
+  cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.22, 0.23, 0.25);
+  cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.075, 0.08, 0.09);
+  cairo_set_source(cr, cap);
+  cairo_fill(cr);
+  cairo_pattern_destroy(cap);
+  cairo_set_source_rgba(cr, 1, 1, 1, 0.20);
+  roundRect(cr, cx - 10.5, hy - kH * 0.5 + 0.5, 21.0, kH - 1.0, 3.0);
+  cairo_set_line_width(cr, 1.0);
+  cairo_stroke(cr);
+  roundRect(cr, cx - 6.0, hy - 12.0, 12.0, 24.0, 2.0);
+  cairo_set_source_rgba(cr, 0.80, 0.82, 0.84, 0.98);
+  cairo_fill(cr);
+  cairo_set_source_rgba(cr, 0.12, 0.13, 0.14, 0.7);
+  for (int i = -4; i <= 4; ++i) {
+    const double ly = hy + i * 2.6;
+    cairo_move_to(cr, cx - 4.0, ly);
+    cairo_line_to(cr, cx + 4.0, ly);
+    cairo_stroke(cr);
+  }
+  // Right-hand marks.
+  const struct {
+    const char* label;
+    double value;
+  } marks[] = {{"+12", 1.0},    {"+6", 0.875},   {"0", 0.75},
+               {"-12", 0.4732}, {"-24", 0.2986}, {"OFF", 0.0}};
+  for (const auto& mk : marks) {
+    const double ty = bottom - mk.value * (bottom - top);
+    text(cr, impl_->font, cx + 15.0, ty + 2.6, 6.6, legendDim, mk.label, 2);
+  }
   const std::string val =
-      fitText(cr, formatParamValue(shared, c.param, v), c.r.w + 14);
-  text(cr, impl_->font, x, c.r.y + c.r.h - 4, 9.2, sk.legend, val.c_str(), 0);
+      fitText(cr, formatParamValue(shared, c.param, v), c.r.w + 8);
+  text(cr, impl_->font, c.r.x + c.r.w * 0.5, c.r.y + c.r.h - 5.0, 8.4,
+       legend, val.c_str(), 0);
 }
 
 void Panel::drawVFader(cairo_t* cr, const Cell& c, const Shared& shared) {
@@ -819,7 +1039,10 @@ void Panel::drawCell(cairo_t* cr, const Cell& c, const Shared& shared,
                      PanelState& state) {
   (void)state;
   switch (c.kind) {
-    case CellKind::Knob: drawKnob(cr, c, shared); break;
+    case CellKind::Knob:
+      if (c.style < 0) drawSuiteKnob(cr, c, shared);
+      else drawKnob(cr, c, shared);
+      break;
     case CellKind::Toggle:
       if (c.param == P_ENABLED) break;
       drawPill(cr, c, shared, true);
@@ -830,133 +1053,177 @@ void Panel::drawCell(cairo_t* cr, const Cell& c, const Shared& shared,
       break;
     case CellKind::Fader: drawFader(cr, c, shared); break;
     case CellKind::VFader: drawVFader(cr, c, shared); break;
+    case CellKind::HFader: drawHFader(cr, c, shared); break;
     case CellKind::Picker: break;  // drawn as part of drawBayHeader
   }
 }
 
 void Panel::drawStripHeader(cairo_t* cr, const Shared& shared) {
   cairo_new_path(cr);
-  // PWR LED button.
+  const Rgb legend = kStripSkin.legend;
+  const Rgb legendDim = kStripSkin.legendDim;
+  const Rgb acc = stripAccentFor(shared);
   const bool on = shared.get(P_ENABLED) > 0.5;
-  cairo_arc(cr, 902, 35, 14, 0, 2 * kPi);
-  setRgb(cr, on ? rgb(0.47, 0.78, 0.42) : rgb(0.85, 0.36, 0.30), on ? 0.95 : 0.55);
+  cairo_arc(cr, 902, 34, 12.5, 0, 2 * kPi);
+  setRgb(cr, on ? rgb(0.47, 0.78, 0.42) : rgb(0.85, 0.36, 0.30),
+         on ? 0.95 : 0.55);
   cairo_fill(cr);
-  cairo_arc(cr, 902, 35, 14, 0, 2 * kPi);
+  cairo_new_path(cr);
+  cairo_arc(cr, 902, 34, 12.5, 0, 2 * kPi);
   setRgb(cr, rgb(0.04, 0.05, 0.07));
   cairo_set_line_width(cr, 1.4);
   cairo_stroke(cr);
-  text(cr, impl_->font, 902, 58, 7.6, kStripSkin.legendDim, "PWR", 0);
-  text(cr, impl_->font, 926, 34, 13.5, kStripSkin.legend, "CHANNEL", 2);
-  text(cr, impl_->font, 926, 48, 8.4, kStripSkin.legendDim, "STRIP", 2);
+  text(cr, impl_->font, 902, 56, 7.2, legendDim, "PWR", 0);
+  text(cr, impl_->font, 924, 32, 12.5, legend, "CHANNEL", 2);
+  text(cr, impl_->font, 924, 45, 7.6, legendDim, "STRIP", 2);
 
-  // BUS pill.
   const int bus = static_cast<int>(std::lround(shared.get(P_BUS)));
   char busText[24] = "BUS OFF";
-  if (bus > 0) std::snprintf(busText, sizeof(busText), "BUS %c", 'A' + std::min(bus - 1, 7));
+  if (bus > 0) {
+    std::snprintf(busText, sizeof(busText), "BUS %c", 'A' + std::min(bus - 1, 7));
+  }
   cairo_new_path(cr);
-  roundRect(cr, 1010, 20, 96, 22, 11.0);
-  setRgb(cr, bus > 0 ? kStripSkin.btnOn : kStripSkin.btnOff);
+  roundRect(cr, 1010, 17, 96, 21, 4.0);
+  setRgb(cr, bus > 0 ? acc : kStripSkin.btnOff);
   cairo_fill_preserve(cr);
-  setRgb(cr, bus > 0 ? mixc(kStripSkin.btnOn, rgb(0, 0, 0), 0.35)
-                     : mixc(kStripSkin.btnOff, kStripSkin.legend, 0.25));
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.35);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
-  text(cr, impl_->font, 1058, 35, 9.2,
-       bus > 0 ? kStripSkin.btnTextOn : kStripSkin.btnText, busText, 0);
+  text(cr, impl_->font, 1058, 31.5, 8.8, bus > 0 ? rgb(1, 1, 1) : kStripSkin.btnText,
+       busText, 0);
 
-  // OS pill.
   const int os = static_cast<int>(std::lround(shared.get(P_OVERSAMPLE)));
   const char* osText = os == 0 ? "OS OFF" : (os == 1 ? "OS 2x" : "OS 4x");
   cairo_new_path(cr);
-  roundRect(cr, 1010, 45, 96, 21, 10.0);
+  roundRect(cr, 1010, 41, 96, 20, 4.0);
   setRgb(cr, kStripSkin.btnOff);
   cairo_fill_preserve(cr);
-  setRgb(cr, mixc(kStripSkin.btnOff, kStripSkin.legend, 0.25));
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.35);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
-  text(cr, impl_->font, 1058, 59.5, 9.0, kStripSkin.btnText, osText, 0);
+  text(cr, impl_->font, 1058, 55, 8.6, kStripSkin.btnText, osText, 0);
 }
 
 void Panel::drawStrip(cairo_t* cr, const Shared& shared, PanelState& state) {
   (void)state;
   cairo_new_path(cr);
-  roundRect(cr, kStrip.x, kStrip.y, kStrip.w, kStrip.h, 8.0);
+  roundRect(cr, kStrip.x, kStrip.y, kStrip.w, kStrip.h, 6.0);
   cairo_pattern_t* pat = cairo_pattern_create_linear(0, kStrip.y, 0, kStrip.y + kStrip.h);
-  cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.135, 0.155, 0.20);
-  cairo_pattern_add_color_stop_rgb(pat, 0.5, 0.085, 0.098, 0.128);
-  cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.055, 0.063, 0.083);
+  cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.20, 0.22, 0.26);
+  cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.10, 0.11, 0.14);
   cairo_set_source(cr, pat);
   cairo_fill_preserve(cr);
   cairo_pattern_destroy(pat);
-  setRgb(cr, rgb(0.24, 0.28, 0.35));
+  setRgb(cr, rgb(0.04, 0.045, 0.055));
   cairo_set_line_width(cr, 1.2);
   cairo_stroke(cr);
-
+  cairo_new_path(cr);
+  cairo_move_to(cr, kStrip.x + 4, kStrip.y + 1.5);
+  cairo_line_to(cr, kStrip.x + kStrip.w - 4, kStrip.y + 1.5);
+  setRgb(cr, rgb(1, 1, 1), 0.16);
+  cairo_set_line_width(cr, 1.0);
+  cairo_stroke(cr);
+  for (double sx : {kStrip.x + 10.0, kStrip.x + kStrip.w - 10.0}) {
+    for (double sy : {kStrip.y + 10.0, kStrip.y + kStrip.h - 10.0}) {
+      cairo_new_path(cr);
+      cairo_arc(cr, sx, sy, 4.0, 0, 2 * kPi);
+      setRgb(cr, kStripSkin.screw, 0.9);
+      cairo_fill(cr);
+    }
+  }
   for (const Impl::StripSection& sec : impl_->stripSections) {
     cairo_new_path(cr);
     roundRect(cr, sec.r.x, sec.r.y, sec.r.w, sec.r.h, 5.0);
-    cairo_pattern_t* sp = cairo_pattern_create_linear(0, sec.r.y, 0, sec.r.y + sec.r.h);
-    cairo_pattern_add_color_stop_rgb(sp, 0.0, 0.135, 0.155, 0.20);
-    cairo_pattern_add_color_stop_rgb(sp, 1.0, 0.075, 0.088, 0.115);
-    cairo_set_source(cr, sp);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.16);
     cairo_fill_preserve(cr);
-    cairo_pattern_destroy(sp);
-    setRgb(cr, rgb(0.24, 0.27, 0.33), 0.9);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.07);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
-    text(cr, impl_->font, sec.r.x + 7, sec.r.y + 11.5, 8.8,
-         kStripSkin.accent, sec.title.c_str(), 2);
+    text(cr, impl_->font, sec.r.x + 10, sec.r.y + 18, 10.2, kStripSkin.legend,
+         sec.title.c_str(), 2);
+    cairo_new_path(cr);
+    cairo_move_to(cr, sec.r.x + 10, sec.r.y + 26.5);
+    cairo_line_to(cr, sec.r.x + (sec.title == "OUTPUT" ? 86.0 : sec.r.w - 10),
+                  sec.r.y + 26.5);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
+    cairo_stroke(cr);
   }
   drawStripHeader(cr, shared);
   drawMeters(cr, impl_->meterRect, shared);
 }
 
 void Panel::drawMeters(cairo_t* cr, const Rect& r, const Shared& shared) {
-  if (r.w <= 4.0) return;
+  if (r.w <= 4.0 || r.h < 30.0) return;
   cairo_new_path(cr);
-  roundRect(cr, r.x, r.y, r.w, r.h, 5.0);
-  setRgb(cr, rgb(0.055, 0.065, 0.085));
-  cairo_fill_preserve(cr);
-  setRgb(cr, rgb(0.20, 0.23, 0.29), 0.8);
-  cairo_set_line_width(cr, 1.0);
-  cairo_stroke(cr);
+  const Rgb legendDim = kStripSkin.legendDim;
+  const float outL = shared.outPeakLDb.load(std::memory_order_relaxed);
+  const float outR = shared.outPeakRDb.load(std::memory_order_relaxed);
+  const double top = r.y + 2.0;
+  const double bottom = r.y + r.h - 2.0;
+  // Stereo LED ladder.
+  const int kSeg = 16;
+  const double segH = (bottom - top) / kSeg;
+  auto ledBar = [&](double bx, float db) {
+    for (int i = 0; i < kSeg; ++i) {
+      const double sy = bottom - (i + 1) * segH;
+      const double segDb = -60.0 + 72.0 * (i + 1) / kSeg;
+      const bool lit = db >= segDb;
+      cairo_new_path(cr);
+      roundRect(cr, bx, sy + 0.8, 9.0, segH - 1.6, 1.2);
+      if (lit) {
+        if (segDb >= -1.0) setRgb(cr, rgb(0.96, 0.30, 0.22), 0.98);
+        else if (segDb >= -6.0) setRgb(cr, rgb(0.96, 0.78, 0.25), 0.98);
+        else setRgb(cr, rgb(0.35, 0.84, 0.42), 0.98);
+      } else {
+        setRgb(cr, rgb(0.07, 0.08, 0.09), 0.9);
+      }
+      cairo_fill(cr);
+    }
+  };
+  ledBar(r.x, outL);
+  ledBar(r.x + 11.0, outR);
+  for (double mark : {0.0, -12.0, -24.0, -48.0}) {
+    const double f = (mark + 60.0) / 72.0;
+    const double ly = bottom - f * (bottom - top);
+    cairo_new_path(cr);
+    cairo_move_to(cr, r.x + 20.0, ly);
+    cairo_line_to(cr, r.x + 23.0, ly);
+    setRgb(cr, rgb(1, 1, 1), 0.30);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+    char lbl[12];
+    std::snprintf(lbl, sizeof(lbl), "%.0f", mark);
+    text(cr, impl_->font, r.x + 24.0, ly + 2.3, 6.2, legendDim, lbl, 2);
+  }
+  // GR LED bars: COMP / GATE / DE-ESS.
   const float comp = shared.compGrDb.load(std::memory_order_relaxed);
   const float gate = shared.gateGrDb.load(std::memory_order_relaxed);
   const float deess = shared.deessGrDb.load(std::memory_order_relaxed);
-  const float outL = shared.outPeakLDb.load(std::memory_order_relaxed);
-  const float outR = shared.outPeakRDb.load(std::memory_order_relaxed);
   const struct {
     const char* label;
-    float value;
+    float v;
     float full;
-    bool peak;
-    Rgb colour;
-  } rows[5] = {{"COMP", comp, 20.0f, false, kStripSkin.accent},
-               {"GATE", gate, 40.0f, false, rgb(0.47, 0.78, 0.42)},
-               {"DE-ESS", deess, 24.0f, false, rgb(0.38, 0.58, 0.86)},
-               {"OUT L", outL, 0.0f, true, kStripSkin.accent},
-               {"OUT R", outR, 0.0f, true, kStripSkin.accent}};
-  const double rowH = (r.h - 8.0) / 5.0;
-  for (int i = 0; i < 5; ++i) {
-    const double y = r.y + 4.0 + i * rowH;
-    text(cr, impl_->font, r.x + 6, y + rowH * 0.66, 7.2, kStripSkin.legendDim,
-         rows[i].label, 2);
-    const double bx = r.x + 46;
-    const double bw = r.w - 52;
+    Rgb col;
+  } grs[3] = {{"COMP", comp, 20.0f, rgb(0.96, 0.62, 0.20)},
+              {"GATE", gate, 40.0f, rgb(0.35, 0.84, 0.42)},
+              {"DE-ESS", deess, 24.0f, rgb(0.35, 0.62, 0.92)}};
+  const double gx = r.x + 44.0;
+  const double gw = r.x + r.w - gx;
+  const double gh = (bottom - top) / 3.0;
+  for (int g = 0; g < 3; ++g) {
+    const double y = top + g * gh;
+    text(cr, impl_->font, gx, y + 8.0, 6.4, legendDim, grs[g].label, 2);
+    const double barY = y + 11.0;
+    const double barH = std::clamp(gh - 18.0, 5.0, 9.0);
     cairo_new_path(cr);
-    roundRect(cr, bx, y + rowH * 0.22, bw, std::max(4.0, rowH * 0.52), 2.0);
-    setRgb(cr, rgb(0.11, 0.125, 0.155));
+    roundRect(cr, gx, barY, gw, barH, 2.0);
+    setRgb(cr, rgb(0.055, 0.065, 0.08));
     cairo_fill(cr);
-    double f = 0.0;
-    if (rows[i].peak) {
-      f = clamp01((rows[i].value + 60.0f) / 72.0f);
-    } else {
-      f = clamp01(rows[i].value / rows[i].full);
-    }
-    if (f > 0.004) {
+    const double fr = clamp01(grs[g].v / grs[g].full);
+    if (fr > 0.01) {
       cairo_new_path(cr);
-      roundRect(cr, bx, y + rowH * 0.22, bw * f, std::max(4.0, rowH * 0.52), 2.0);
-      setRgb(cr, rows[i].colour);
+      roundRect(cr, gx, barY, gw * fr, barH, 2.0);
+      setRgb(cr, grs[g].col);
       cairo_fill(cr);
     }
   }
@@ -1156,6 +1423,18 @@ bool Panel::mouseDown(Shared& shared, PanelState& state, double x, double y,
     cycleSelect(shared, c->param, 1);
     return true;
   }
+  if (c->kind == CellKind::HFader) {
+    state.dragParam = static_cast<int>(c->param);
+    state.dragFader = false;
+    state.dragStartY = y;
+    state.dragStartValue = shared.get(c->param);
+    const ParamSpec& s = spec(c->param);
+    const double tx0 = c->r.x + 32.0;
+    const double tx1 = c->r.x + c->r.w - 48.0;
+    const double f = clamp01((x - tx0) / std::max(1.0, tx1 - tx0));
+    shared.set(c->param, s.min + f * (s.max - s.min));
+    return true;
+  }
   const auto now = std::chrono::steady_clock::now();
   const bool twice =
       state.lastClickParam == c->param &&
@@ -1182,14 +1461,13 @@ bool Panel::mouseDown(Shared& shared, PanelState& state, double x, double y,
 }
 
 bool Panel::mouseMove(Shared& shared, PanelState& state, double x, double y) {
-  (void)x;
   if (state.dragParam < 0) return false;
   rebuildLayout(shared, state);
   const Cell* c = nullptr;
   for (const Cell& cell : impl_->cells) {
     if (static_cast<int>(cell.param) == state.dragParam &&
         (cell.kind == CellKind::Knob || cell.kind == CellKind::Fader ||
-         cell.kind == CellKind::VFader)) {
+         cell.kind == CellKind::VFader || cell.kind == CellKind::HFader)) {
       c = &cell;
       break;
     }
@@ -1210,6 +1488,13 @@ bool Panel::mouseMove(Shared& shared, PanelState& state, double x, double y) {
     const double top = c->r.y + 10.0;
     const double bot = c->r.y + c->r.h - 26.0;
     const double f = clamp01((bot - y) / std::max(1.0, bot - top));
+    shared.set(c->param, s.min + f * (s.max - s.min));
+    return true;
+  }
+  if (c->kind == CellKind::HFader) {
+    const double tx0 = c->r.x + 32.0;
+    const double tx1 = c->r.x + c->r.w - 48.0;
+    const double f = clamp01((x - tx0) / std::max(1.0, tx1 - tx0));
     shared.set(c->param, s.min + f * (s.max - s.min));
     return true;
   }
@@ -1244,7 +1529,7 @@ bool Panel::wheel(Shared& shared, PanelState& state, double x, double y,
     return true;
   }
   if (c->kind == CellKind::Knob || c->kind == CellKind::Fader ||
-      c->kind == CellKind::VFader) {
+      c->kind == CellKind::VFader || c->kind == CellKind::HFader) {
     const ParamSpec& s = spec(c->param);
     if (s.stepped) {
       shared.set(c->param, shared.get(c->param) + dir);

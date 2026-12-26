@@ -17,7 +17,7 @@
 
 namespace ccs::ui {
 
-enum class CellKind { Knob, Toggle, Select, Fader, VFader, Picker };
+enum class CellKind { Knob, Toggle, Select, Fader, VFader, HFader, Picker };
 
 struct Rect {
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;
@@ -116,6 +116,8 @@ private:
   void drawPill(cairo_t* cr, const Cell& c, const Shared& shared, bool toggle);
   void drawFader(cairo_t* cr, const Cell& c, const Shared& shared);
   void drawVFader(cairo_t* cr, const Cell& c, const Shared& shared);
+  void drawHFader(cairo_t* cr, const Cell& c, const Shared& shared);
+  void drawSuiteKnob(cairo_t* cr, const Cell& c, const Shared& shared);
   void drawPickerSheet(cairo_t* cr, const Shared& shared, PanelState& state);
   void drawEditOverlay(cairo_t* cr, const Shared& shared, PanelState& state);
 

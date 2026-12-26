@@ -35,6 +35,15 @@ int main(int argc, char** argv) {
   cairo_t* cr = cairo_create(surf);
   panel.draw(cr, s, state);
 
+  // API 560 (default EQ): its ten bands are horizontal sliders. Drag the
+  // 500 Hz band to the right and check the gain increases.
+  const uint32_t band500 = P_EQ_BASE + 4;
+  const double bandBefore = s.get(band500);
+  CHECK(panel.mouseDown(s, state, 668.0, 345.0, 1), "grab 500 Hz band slider");
+  CHECK(panel.mouseMove(s, state, 760.0, 345.0), "drag 500 Hz band right");
+  CHECK(panel.mouseUp(state), "release 500 Hz band");
+  CHECK(s.get(band500) > bandBefore + 1.0, "500 Hz band gain increased");
+
   // Click the COLOUR bay nameplate (picker cell) and choose Reel (index 5).
   CHECK(panel.mouseDown(s, state, 120.0, 72.0, 1), "open colour picker");
   CHECK(state.openPicker == 0, "colour sheet open");
@@ -69,7 +78,7 @@ int main(int argc, char** argv) {
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 1, "gate mode starts Gate");
   // GATE block is the second strip section; its last row (MODE) is centred
   // across the three columns.
-  CHECK(panel.mouseDown(s, state, 993.0, 276.0, 1), "click gate mode");
+  CHECK(panel.mouseDown(s, state, 995.0, 290.0, 1), "click gate mode");
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 2,
         "gate mode cycled to Ducker");
 
@@ -98,7 +107,7 @@ int main(int argc, char** argv) {
   // cell of the LOW block) and check that it stepped.
   const uint32_t lfGain = P_EQ_BASE + kEqModelFirst[6] + 1;
   const double before = s.get(lfGain);
-  CHECK(panel.mouseDown(s, state, 650.0, 195.0, 1), "click 550A LF Gain pill");
+  CHECK(panel.mouseDown(s, state, 670.0, 186.0, 1), "click 550A LF Gain pill");
   CHECK(std::fabs(s.get(lfGain) - before) > 0.001,
         "550A stepped control changed");
 

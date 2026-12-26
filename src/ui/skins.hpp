@@ -250,9 +250,9 @@ inline constexpr Skin kEqSkins[8] = {
 // Suite Channel / Focus style end strip (dark slate, amber ring knobs).
 inline constexpr Skin kStripSkin = {
     rgb(0.13, 0.15, 0.19), rgb(0.075, 0.085, 0.11), rgb(0.90, 0.89, 0.85),
-    rgb(0.58, 0.62, 0.68), rgb(0.93, 0.66, 0.22), rgb(0.27, 0.30, 0.35),
+    rgb(0.58, 0.62, 0.68), rgb(0.90, 0.55, 0.22), rgb(0.27, 0.30, 0.35),
     rgb(0.07, 0.08, 0.10), rgb(0.95, 0.70, 0.25), rgb(0.16, 0.19, 0.24),
-    rgb(0.93, 0.66, 0.22), rgb(0.86, 0.87, 0.82), rgb(0.10, 0.08, 0.04),
+    rgb(0.90, 0.55, 0.22), rgb(0.86, 0.87, 0.82), rgb(0.10, 0.08, 0.04),
     rgb(0.42, 0.45, 0.50), false};
 
 inline const Skin& colourSkin(int model) {

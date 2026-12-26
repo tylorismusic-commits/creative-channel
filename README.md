@@ -74,22 +74,29 @@ The editor is a **three-bay 500-series rack** with a **channel strip on the
 end**, 1128x700 at 1.0x:
 
 - **Three rack bays** (COLOUR, COMPRESSOR, EQUALISER) each wear the faceplate
-  of the hardware/source model they are standing in for: Patina's cream /
-  graphite / blue / tan / teal skins and Suite Rack's module colours for
-  COLOUR, Comp Suite's ten model skins (76Blue brushed silver, 76Black,
-  2A warm grey, 3A, Xpress, VCA blue-LED, Clean indigo, Molot olive, Red
-  oxblood, Easy ocean) plus the blue-slate Focus strip for COMPRESSOR, and
-  EQ Suite's eight hardware palettes for EQUALISER (API 560 silver graphic
-  with ten red-tipped faders, Pultec deep blue, SSL charcoal, Neve 1073 navy
-  with red knobs, Maag, 88R, 550A silver, Massive Passive champagne).
+  and knob style of the hardware/source model they are standing in for:
+  Patina's cream / graphite / blue / tan / teal skins and Suite Rack's module
+  colours for COLOUR, Comp Suite's ten model skins (76Blue brushed silver,
+  76Black, 2A warm grey, 3A, Xpress, VCA blue-LED, Clean indigo, Molot olive,
+  Red oxblood, Easy ocean) plus the blue-slate Focus strip for COMPRESSOR,
+  and EQ Suite's eight hardware palettes for EQUALISER (API 560 silver
+  graphic with ten horizontal red-capped band sliders and dB readouts,
+  Pultec deep blue, SSL charcoal, Neve 1073 navy with red knobs, Maag, 88R,
+  550A silver, Massive Passive champagne).  Bay knobs use the source panels'
+  tick-ring, dark-skirt and coloured-cap construction.
 - Controls are grouped the way the hardware/source panel groups them (LOW /
   HIGH on Pultec, LF / LMF / HMF / HF / FILTERS on SSL and 88R, four BAND
   rows on Massive Passive, INPUT / EQUALISER on 1073, and so on).
 - Click a bay's **MODEL ▾** nameplate to open a picker sheet for that bay.
-- **The end strip** holds the fixed channel controls in Suite Channel /
-  Focus style: PWR, BUS and OS in the header; INPUT; GATE; DE-ESSER / THD;
-  FILTERS / ROUTING (HPF, LPF, EQ MIX, EQ IN, DYN POST); and OUTPUT with the
-  fader, LIMIT, comp/gate/de-ess GR and output meters.
+- **The end strip** is drawn in Suite Channel's faceplate language: charcoal
+  gradient plate with corner screws, translucent black sections with legend-
+  colour titles and underlines, tick-ring knobs with dark skirts and
+  parameter-coloured caps (blue main, green gate, grey filters), flat pills
+  lit in the active colour's accent, and a long fader with scale ticks, a
+  ribbed-grip thumb and gain marks.  It holds PWR, BUS and OS in the header;
+  INPUT; GATE; DE-ESSER / THD; FILTERS / ROUTING (HPF, LPF, EQ MIX, EQ IN,
+  DYN POST); and OUTPUT with the fader, LIMIT, stereo LED ladder and
+  comp/gate/de-ess GR LED bars.
 - Knobs and faders drag; stepped pills click through values; double-click
   resets; right-click opens typed entry; the mouse wheel nudges a hovered
   control.

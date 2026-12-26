@@ -65,6 +65,24 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
 - Fixed `formatParamValue` returning On/Off for stepped parameters without
   option names (the compressor ratio shown as ratio again).
 
+### Changed — hardware-style bays and Suite Channel end strip
+
+- The end channel strip now follows Suite Channel's faceplate: charcoal
+  gradient plate with screws, translucent black sections with legend-colour
+  titles and underlines, tick-ring knobs with dark skirts and
+  parameter-coloured caps (blue main, green gate, grey filters), flat
+  accent-lit pills (accent follows the active colour) and a long fader with
+  scale ticks, ribbed-grip thumb and gain marks.  The output bay uses a
+  stereo LED ladder plus comp/gate/de-ess LED bars.
+- Bay knobs use the source plugins' tick-ring, shadow, dark skirt and
+  coloured cap construction instead of the previous value-ring knobs.
+- API 560 now shows its ten bands as horizontal sliders with dB readouts
+  stacked down the module.  More concise hardware legends across the bays
+  (Pultec BOOST/ATTEN/FREQ/CUT FREQ/BW, Massive Passive MODE/FREQ/GAIN/
+  SHELF/BW per band, 1073 XFMR/DRIVE, compressor THRESH/DIST/SAT etc.).
+- The embedded MCP/TCP strip accent follows the active colour (orange for
+  Valve by default) to match.
+
 ### Still to do
 
 - Factory and user presets, LV2 presets and LV2 state.
