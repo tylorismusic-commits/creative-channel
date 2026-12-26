@@ -117,8 +117,13 @@ inline std::string formatParamValue(const Shared& s, uint32_t id,
         static_cast<int>(std::lround(value - sp.min)), 0, sp.labels.count - 1);
     return sp.labels.names[i];
   }
-  if (sp.toggled || (sp.stepped && sp.labels.count == 0)) {
+  if (sp.toggled) {
     return value > 0.5 ? "On" : "Off";
+  }
+  if (sp.stepped && sp.labels.count == 0) {
+    // Plain stepped controls without option names (ratios, gate hold, ...)
+    // are formatted by the switch below; only an otherwise unknown one falls
+    // back to On/Off at the end.
   }
 
   switch (id) {

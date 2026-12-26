@@ -1,9 +1,9 @@
-// Creative Channel Suite — editor panel
+// Creative Channel Suite — editor panel (3-bay 500-series rack + channel strip)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Cairo-drawn vertical strip.  The layout and hit-testing tables are built
-// from the same parameter and bay tables the DSP uses, so every model swap
-// changes the panel controls without a second source of truth.
+// Three rack bays (COLOUR, COMPRESSOR, EQUALISER) each wear the palette and
+// control grouping of the selected hardware/source model, followed by an end
+// strip of fixed channel controls in Suite Channel / Focus style.
 #pragma once
 
 #include <chrono>
@@ -17,7 +17,7 @@
 
 namespace ccs::ui {
 
-enum class CellKind { Knob, Toggle, Select, Fader, Picker };
+enum class CellKind { Knob, Toggle, Select, Fader, VFader, Picker };
 
 struct Rect {
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;
@@ -29,7 +29,8 @@ struct Rect {
 struct Cell {
   CellKind kind = CellKind::Knob;
   uint32_t param = 0;
-  int bay = -1;  // Picker only: 0 Colour, 1 Compressor, 2 EQ
+  int bay = -1;    // 0 Colour, 1 Compressor, 2 EQ, -1 strip/header
+  int style = -1;  // model index whose skin draws this cell, -1 strip skin
   const char* label = "";
   Rect r;
 };
@@ -46,7 +47,6 @@ struct PanelState {
   std::chrono::steady_clock::time_point lastClickTime{};
 };
 
-// Classifies a parameter into the faceplate control that edits it.
 bool isToggleKind(uint32_t param);
 bool isSelectKind(uint32_t param);
 CellKind kindFor(uint32_t param);
@@ -60,23 +60,24 @@ public:
 
   void loadFont(const std::string& resourceDir);
 
-  // Draws in logical base units (760 x 1180); the caller scales the context.
+  // Draws in logical base units (1128 x 700); the caller scales the context.
   void draw(cairo_t* cr, const Shared& shared, PanelState& state);
 
-  // Input in logical base units.  Return true when the interaction changed a
-  // parameter or the panel state (the editor then asks the host to flush).
   bool mouseDown(Shared& shared, PanelState& state, double x, double y,
                  int button);
   bool mouseMove(Shared& shared, PanelState& state, double x, double y);
   bool mouseUp(PanelState& state);
   bool wheel(Shared& shared, PanelState& state, double x, double y,
              double steps);
-  // Typed entry: codepoint 8 = backspace, 13 = enter, 27 = escape.
   bool key(Shared& shared, PanelState& state, int codepoint);
   bool editing() const { return editFocus_; }
 
-  // Pick (bay = 0 colour, 1 comp, 2 eq) from the open picker sheet.
   bool pickModel(Shared& shared, int bay, int model);
+
+  static void roundRect(cairo_t* cr, double x, double y, double w, double h,
+                        double r);
+  static std::string upper(const std::string& s);
+  static std::string fitText(cairo_t* cr, const std::string& text, double maxW);
 
 private:
   struct ModelRow {
@@ -84,36 +85,40 @@ private:
     int index = 0;
     Rect r;
   };
+  struct Caption {
+    Rect r;
+    std::string text;
+    int style = -1;  // skin to use, -1 strip
+    double size = 8.5;
+    int align = 0;  // 0 centre, 1 right, 2 left
+  };
 
   void rebuildLayout(const Shared& shared, PanelState& state);
-  void layoutBayControls(const Shared& shared, int bay, const Rect& box,
-                         const char* title, double y);
+  void layoutBay(const Shared& shared, int bay, const Rect& box);
+  void layoutStrip(const Shared& shared);
   const Cell* hit(double x, double y) const;
   void commitEdit(Shared& shared, PanelState& state, bool apply);
   void cycleSelect(Shared& shared, uint32_t param, int dir);
 
   void drawFace(cairo_t* cr);
-  void drawHeader(cairo_t* cr, const Shared& shared, PanelState& state);
-  void drawSection(cairo_t* cr, const Rect& r, const char* title,
-                   const Shared& shared);
+  void drawRackFrame(cairo_t* cr);
+  void drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
+               PanelState& state);
+  void drawBayHeader(cairo_t* cr, int bay, const Rect& box,
+                     const Shared& shared, PanelState& state);
+  void drawStrip(cairo_t* cr, const Shared& shared, PanelState& state);
+  void drawStripHeader(cairo_t* cr, const Shared& shared);
+  void drawMeters(cairo_t* cr, const Rect& r, const Shared& shared);
+  void drawCaption(cairo_t* cr, const Caption& cap);
   void drawCell(cairo_t* cr, const Cell& c, const Shared& shared,
                 PanelState& state);
   void drawKnob(cairo_t* cr, const Cell& c, const Shared& shared);
-  void drawPill(cairo_t* cr, const Cell& c, const Shared& shared,
-                bool toggle);
+  void drawPill(cairo_t* cr, const Cell& c, const Shared& shared, bool toggle);
   void drawFader(cairo_t* cr, const Cell& c, const Shared& shared);
-  void drawMeters(cairo_t* cr, const Rect& r, const Shared& shared);
+  void drawVFader(cairo_t* cr, const Cell& c, const Shared& shared);
   void drawPickerSheet(cairo_t* cr, const Shared& shared, PanelState& state);
   void drawEditOverlay(cairo_t* cr, const Shared& shared, PanelState& state);
 
-  // Vector helpers shared with the embedded strip.
-public:
-  static void roundRect(cairo_t* cr, double x, double y, double w, double h,
-                        double r);
-  static std::string upper(const std::string& s);
-  static std::string fitText(cairo_t* cr, const std::string& text, double maxW);
-
-private:
   struct Impl;
   Impl* impl_ = nullptr;
   bool editFocus_ = false;

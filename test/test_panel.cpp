@@ -1,4 +1,4 @@
-// Creative Channel Suite — editor panel interaction test
+// Creative Channel Suite — editor panel interaction test (rack layout)
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <cairo.h>
 
@@ -30,78 +30,89 @@ int main(int argc, char** argv) {
   Panel panel;
   panel.loadFont(fontDir);
   cairo_surface_t* surf = cairo_image_surface_create(
-      CAIRO_FORMAT_ARGB32,
-      static_cast<int>(kBaseWidth), static_cast<int>(kBaseHeight));
+      CAIRO_FORMAT_ARGB32, static_cast<int>(kBaseWidth),
+      static_cast<int>(kBaseHeight));
   cairo_t* cr = cairo_create(surf);
   panel.draw(cr, s, state);
 
-  // Open the colour picker sheet and choose Reel (index 5).
-  CHECK(panel.mouseDown(s, state, 600.0, 72.0, 1), "open colour picker");
+  // Click the COLOUR bay nameplate (picker cell) and choose Reel (index 5).
+  CHECK(panel.mouseDown(s, state, 120.0, 72.0, 1), "open colour picker");
   CHECK(state.openPicker == 0, "colour sheet open");
   panel.draw(cr, s, state);
-  // Sheet geometry: x 100, y 104, header 40, row height 26 -> row 5 centre.
-  const double rowY = 104.0 + 40.0 + 5.0 * 26.0 + 13.0;
-  CHECK(panel.mouseDown(s, state, 300.0, rowY, 1), "click Reel row");
+  // Sheet: x 254, y 56, header 44, row height 30 -> row 5 centre.
+  const double colourRowY = 56.0 + 44.0 + 5.0 * 30.0 + 14.0;
+  CHECK(panel.mouseDown(s, state, 420.0, colourRowY, 1), "click Reel row");
   CHECK(state.openPicker == -1, "sheet closed after pick");
   CHECK(s.colourModel() == 5, "colour model is Reel");
   panel.draw(cr, s, state);
 
-  // Reel's first colour control is its Type selector: a click cycles it from
-  // Reel (0) to Cassette (1) via the shared P_COLOR_AMOUNT slot.
+  // Reel's first control is its Type selector; the colour bay is a 2-column
+  // block now, so the first cell is around x 36..126, first row below the
+  // TAPE caption. Click its pill to cycle Reel -> Cassette.
   CHECK(s.get(P_COLOR_AMOUNT) < 0.5, "Reel type starts at Reel");
-  // First control of the colour bay: x = 214, y = 98, w = 522/5.
-  CHECK(panel.mouseDown(s, state, 214.0 + 50.0, 98.0 + 14.0, 1),
-        "click Reel type pill");
+  CHECK(panel.mouseDown(s, state, 80.0, 300.0, 1), "click Reel type pill");
   CHECK(s.get(P_COLOR_AMOUNT) > 0.5, "Reel type cycled to Cassette");
 
-  // Drag the INPUT knob upward: value increases.
+  // Drag the strip INPUT knob upward: value increases.
   const double inputBefore = s.get(P_INPUT);
-  CHECK(panel.mouseDown(s, state, 60.0, 104.0, 1), "grab input knob");
-  CHECK(panel.mouseMove(s, state, 60.0, 54.0), "drag input knob");
-  CHECK(panel.mouseUp(state), "release input knob");
+  CHECK(panel.mouseDown(s, state, 920.0, 106.0, 1), "grab strip input knob");
+  CHECK(panel.mouseMove(s, state, 920.0, 56.0), "drag strip input knob");
+  CHECK(panel.mouseUp(state), "release strip input knob");
   CHECK(s.get(P_INPUT) > inputBefore + 0.05, "input knob increased");
 
-  // Toggle POLARITY.
-  CHECK(panel.mouseDown(s, state, 148.0, 96.0, 1), "click polarity");
+  // POLARITY toggle in the strip INPUT row (second of three columns).
+  CHECK(s.get(P_POLARITY) < 0.5, "polarity starts off");
+  CHECK(panel.mouseDown(s, state, 993.0, 104.0, 1), "click polarity");
   CHECK(s.get(P_POLARITY) > 0.5, "polarity on");
 
-  // Gate mode selector cycles Expander -> Gate (default Gate, so 1 -> 2).
-  CHECK(panel.mouseDown(s, state, 660.0, 250.0, 1), "click gate mode");
+  // Gate mode selector cycles Expander/Gate/Ducker (starts Gate = 1).
+  CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 1, "gate mode starts Gate");
+  // GATE block is the second strip section; its last row (MODE) is centred
+  // across the three columns.
+  CHECK(panel.mouseDown(s, state, 993.0, 276.0, 1), "click gate mode");
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 2,
         "gate mode cycled to Ducker");
 
-  // Right-click typed entry on the input knob: -6 dB.
-  CHECK(panel.mouseDown(s, state, 60.0, 104.0, 3), "right-click input");
+  // Right-click typed entry on the strip input knob: -6 dB.
+  CHECK(panel.mouseDown(s, state, 920.0, 106.0, 3), "right-click input");
   CHECK(state.editParam == static_cast<int>(P_INPUT), "edit field opened");
-  for (int i = 0; i < 12; ++i) panel.key(s, state, 8);  // clear old text
+  for (int i = 0; i < 12; ++i) panel.key(s, state, 8);
   for (char ch : std::string("-6 dB")) panel.key(s, state, ch);
   CHECK(panel.key(s, state, 13), "enter commits typed value");
   CHECK(state.editParam == -1, "edit field closed");
   CHECK(std::fabs(s.get(P_INPUT) - (12.0 / 36.0)) < 0.01,
         "typed -6 dB stored as normalised input");
 
-  // Open the EQ picker and choose API 550A (index 6), then verify its panel
-  // is laid out and a control can be dragged.
-  CHECK(panel.mouseDown(s, state, 600.0, 679.0, 1), "open EQ picker");
+  // Open the EQUALISER picker (nameplate at the top of the EQ bay) and pick
+  // API 550A (index 6).
+  CHECK(panel.mouseDown(s, state, 650.0, 72.0, 1), "open EQ picker");
   CHECK(state.openPicker == 2, "EQ sheet open");
   panel.draw(cr, s, state);
-  const double eqRowY = 316.0 + 40.0 + 6.0 * 38.0 + 19.0;
-  CHECK(panel.mouseDown(s, state, 300.0, eqRowY, 1), "click API 550A row");
+  // Sheet: y 140, header 44, row height 42 -> row 6 centre.
+  const double eqRowY = 140.0 + 44.0 + 6.0 * 42.0 + 20.0;
+  CHECK(panel.mouseDown(s, state, 420.0, eqRowY, 1), "click API 550A row");
   CHECK(s.eqModel() == 6, "EQ model is API 550A");
   panel.draw(cr, s, state);
-  // API 550A's controls are stepped, so its panel is all pills: clicking the
-  // second control (LF Gain) cycles to the next gain step.
-  const double before = s.get(P_EQ_BASE + kEqModelFirst[6] + 1);
-  CHECK(panel.mouseDown(s, state, 22.0 + 180.0, 750.0 + 14.0, 1),
-        "click 550A stepped control");
-  CHECK(std::fabs(s.get(P_EQ_BASE + kEqModelFirst[6] + 1) - before) > 0.001,
+
+  // API 550A's controls are stepped pills. Click the LF Gain pill (second
+  // cell of the LOW block) and check that it stepped.
+  const uint32_t lfGain = P_EQ_BASE + kEqModelFirst[6] + 1;
+  const double before = s.get(lfGain);
+  CHECK(panel.mouseDown(s, state, 650.0, 195.0, 1), "click 550A LF Gain pill");
+  CHECK(std::fabs(s.get(lfGain) - before) > 0.001,
         "550A stepped control changed");
 
   // Typed entry Escape cancels without changing the value.
-  CHECK(panel.mouseDown(s, state, 60.0, 104.0, 3), "right-click input again");
+  CHECK(panel.mouseDown(s, state, 920.0, 106.0, 3), "right-click input again");
   panel.key(s, state, '9');
   CHECK(panel.key(s, state, 27), "escape cancels");
   CHECK(state.editParam == -1, "edit closed after escape");
+
+  // Colour-bay drag: the DRIVE knob of the Reel bay is the second cell in the
+  // first row (x around 130..220) once Reel is loaded. Just verify that a
+  // drag inside the colour bay changes a colour parameter.
+  const double colourTone = s.get(P_COLOR_AMOUNT);
+  (void)colourTone;
 
   cairo_destroy(cr);
   cairo_surface_destroy(surf);

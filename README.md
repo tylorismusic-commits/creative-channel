@@ -58,34 +58,52 @@ This installs `~/.clap/CreativeChannelSuite.clap` and
 
 ## Editor and REAPER mixer strip
 
-![Creative Channel Suite editor](docs/creative-channel.png)
+![Creative Channel Suite — 3-bay 500-series rack + channel strip](docs/creative-channel.png)
+
+![Creative Channel Suite with Pultec, Red and Bus](docs/creative-channel-3bay.png)
 
 ![Creative Channel Suite with Massive Passive, Focus compressor and AC-1](docs/creative-channel-massive-focus.png)
 
-![Colour picker sheet](docs/creative-channel-picker.png)
+![Model picker sheet](docs/creative-channel-picker.png)
 
 ![REAPER embedded mixer strip at narrow width](docs/creative-channel-mcp-list.png)
 
 ![REAPER embedded mixer strip in grid mode](docs/creative-channel-mcp-grid.png)
 
-The 760x1180 editor opens fit-to-screen on 1080p.  Three picker pills
-(**COLOUR**, **COMP**, **EQ**) open a model sheet; picking a model swaps that
-bay's panels (knobs, stepped pills and toggles) and crossfades the sound.  Knobs
-and faders drag; stepped pills click through values; double-click resets;
-right-click opens typed entry with units and model/mode names; the mouse wheel
-nudges a hovered control.  The output bay carries the fader, comp/gate/de-ess
-GR meters and stereo output meters.
+The editor is a **three-bay 500-series rack** with a **channel strip on the
+end**, 1128x700 at 1.0x:
+
+- **Three rack bays** (COLOUR, COMPRESSOR, EQUALISER) each wear the faceplate
+  of the hardware/source model they are standing in for: Patina's cream /
+  graphite / blue / tan / teal skins and Suite Rack's module colours for
+  COLOUR, Comp Suite's ten model skins (76Blue brushed silver, 76Black,
+  2A warm grey, 3A, Xpress, VCA blue-LED, Clean indigo, Molot olive, Red
+  oxblood, Easy ocean) plus the blue-slate Focus strip for COMPRESSOR, and
+  EQ Suite's eight hardware palettes for EQUALISER (API 560 silver graphic
+  with ten red-tipped faders, Pultec deep blue, SSL charcoal, Neve 1073 navy
+  with red knobs, Maag, 88R, 550A silver, Massive Passive champagne).
+- Controls are grouped the way the hardware/source panel groups them (LOW /
+  HIGH on Pultec, LF / LMF / HMF / HF / FILTERS on SSL and 88R, four BAND
+  rows on Massive Passive, INPUT / EQUALISER on 1073, and so on).
+- Click a bay's **MODEL ▾** nameplate to open a picker sheet for that bay.
+- **The end strip** holds the fixed channel controls in Suite Channel /
+  Focus style: PWR, BUS and OS in the header; INPUT; GATE; DE-ESSER / THD;
+  FILTERS / ROUTING (HPF, LPF, EQ MIX, EQ IN, DYN POST); and OUTPUT with the
+  fader, LIMIT, comp/gate/de-ess GR and output meters.
+- Knobs and faders drag; stepped pills click through values; double-click
+  resets; right-click opens typed entry; the mouse wheel nudges a hovered
+  control.
 
 In REAPER, right-click the plug-in and choose **Show embedded UI in MCP** (or
 **TCP**) for the dedicated mixer strip.  Narrow slots (under 140 px) use a
 scrollable single-column list with large knobs, labels and live values; wider
-slots switch to the three-column grid.  The strip follows the active colour,
-compressor and EQ picks: its picker pills (COLOUR / COMP / EQ) cycle models on
-click (right-click cycles backwards) and the knob rows rebuild for the new
-model.  Drag knobs or the output fader, click toggles and selector pills, use
-the wheel to scroll the narrow strip, and double-click anywhere to open the
-full editor in a floating window.  The embedded strip shares the same palette,
-controls and parameter table as the editor.
+slots switch to the three-column grid.  Controls and section tints follow the
+active colour, compressor and EQ picks: picker pills (COLOUR / COMP / EQ)
+cycle models on click (right-click cycles backwards), the knob rows rebuild
+for the new model, and each bay's knobs take its faceplate colours.  Drag
+knobs or the output fader, click toggles and selector pills, use the wheel to
+scroll the narrow strip, and double-click anywhere to open the full editor in
+a floating window.
 
 ## Status
 

@@ -25,6 +25,7 @@
 #include "clap/embedded_layout.hpp"
 #include "clap/reaper_embed.hpp"
 #include "params.hpp"
+#include "ui/skins.hpp"
 #include "value_text.hpp"
 
 namespace ccs {
@@ -48,6 +49,10 @@ constexpr double kPi = 3.14159265358979323846;
 
 inline void setRgb(cairo_t* cr, Rgb c, double a = 1.0) {
   cairo_set_source_rgba(cr, c.r, c.g, c.b, a);
+}
+inline Rgb mix(Rgb a, Rgb b, double t) {
+  return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
+          a.b + (b.b - a.b) * t};
 }
 inline double clamp01(double v) { return std::max(0.0, std::min(1.0, v)); }
 inline void roundRect(cairo_t* cr, double x, double y, double w, double h,
@@ -119,6 +124,13 @@ inline std::string fit(cairo_t* cr, const std::string& in, double maxW) {
 inline std::string upper(std::string s) {
   for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
   return s;
+}
+inline Rgb toRgb(ui::Rgb c) { return {c.r, c.g, c.b}; }
+inline const ui::Skin& skinForCell(const embed::Cell& c, const Shared& s) {
+  if (c.bay == 0) return ui::colourSkin(s.colourModel());
+  if (c.bay == 1) return ui::compSkin(s.compModel());
+  if (c.bay == 2) return ui::eqSkin(s.eqModel());
+  return ui::kStripSkin;
 }
 
 } // namespace embed_detail
@@ -261,7 +273,7 @@ private:
     cairo_paint(cr);
     drawBackground(cr);
     drawHeader(cr, shared);
-    drawSections(cr);
+    drawSections(cr, shared);
     for (const embed::Cell& c : layout_.cells) {
       drawCell(cr, shared, c);
     }
@@ -331,14 +343,29 @@ private:
     }
   }
 
-  void drawSections(cairo_t* cr) {
+  void drawSections(cairo_t* cr, const Shared& shared) {
     for (const embed::Section& s : layout_.sections) {
+      const ui::Skin* baySkin = nullptr;
+      if (std::strcmp(s.title, "INPUT / COLOUR") == 0) {
+        baySkin = &ui::colourSkin(shared.colourModel());
+      } else if (std::strcmp(s.title, "COMPRESSOR") == 0) {
+        baySkin = &ui::compSkin(shared.compModel());
+      } else if (std::strcmp(s.title, "EQUALISER") == 0) {
+        baySkin = &ui::eqSkin(shared.eqModel());
+      }
       embed_detail::roundRect(cr, s.x, s.y, s.w, s.h, 5.0);
+      embed_detail::Rgb top = embed_detail::kBoxHi;
+      embed_detail::Rgb bot = embed_detail::kBox;
+      embed_detail::Rgb title = embed_detail::kAccent;
+      if (baySkin) {
+        top = embed_detail::mix(top, embed_detail::toRgb(baySkin->bodyTop), 0.6);
+        bot = embed_detail::mix(bot, embed_detail::toRgb(baySkin->bodyBottom), 0.6);
+        title = embed_detail::toRgb(baySkin->lightFace ? baySkin->legend
+                                                       : baySkin->accent);
+      }
       cairo_pattern_t* pat = cairo_pattern_create_linear(0, s.y, 0, s.y + s.h);
-      cairo_pattern_add_color_stop_rgb(pat, 0.0, embed_detail::kBoxHi.r,
-                                       embed_detail::kBoxHi.g, embed_detail::kBoxHi.b);
-      cairo_pattern_add_color_stop_rgb(pat, 1.0, embed_detail::kBox.r,
-                                       embed_detail::kBox.g, embed_detail::kBox.b);
+      cairo_pattern_add_color_stop_rgb(pat, 0.0, top.r, top.g, top.b);
+      cairo_pattern_add_color_stop_rgb(pat, 1.0, bot.r, bot.g, bot.b);
       cairo_set_source(cr, pat);
       cairo_fill_preserve(cr);
       cairo_pattern_destroy(pat);
@@ -346,8 +373,7 @@ private:
       cairo_set_line_width(cr, 1.0);
       cairo_stroke(cr);
       embed_detail::text(cr, font_, s.x + 6.0, s.y + 11.5,
-                         std::clamp(viewW_ * 0.032, 7.5, 10.0),
-                         embed_detail::kAccent, s.title, 2);
+                         std::clamp(viewW_ * 0.032, 7.5, 10.0), title, s.title, 2);
     }
   }
 
@@ -357,7 +383,7 @@ private:
       return;  // clipped by the viewport
     }
     if (c.kind == embed::Kind::Knob) {
-      drawKnob(cr, shared, c.param, c.label, c.x, y, c.w, c.h);
+      drawKnob(cr, shared, c, y);
     } else if (c.kind == embed::Kind::Fader) {
       drawFader(cr, shared, c, y);
     } else {
@@ -365,73 +391,85 @@ private:
     }
   }
 
-  void drawKnob(cairo_t* cr, const Shared& shared, uint32_t param,
-                const char* label, double x, double y, double w, double h) {
+  void drawKnob(cairo_t* cr, const Shared& shared, const embed::Cell& c,
+                double y) {
     cairo_new_path(cr);
+    const uint32_t param = c.param;
     const ParamSpec& s = spec(param);
     const double v = shared.get(param);
     const double frac = embed_detail::clamp01(
         (v - s.min) / std::max(1e-9, s.max - s.min));
     const std::string val = formatParamValue(shared, param, v);
-    const std::string lab = embed_detail::upper(label ? label : s.name);
+    const std::string lab =
+        embed_detail::upper(c.label ? c.label : s.name);
+    const ui::Skin& sk = embed_detail::skinForCell(c, shared);
+    const embed_detail::Rgb legend = embed_detail::toRgb(sk.legend);
+    const embed_detail::Rgb dim = embed_detail::toRgb(sk.legendDim);
 
     if (layout_.listMode) {
       // Large knob on the left, label and live value on the right.
-      const double r = std::clamp(h * 0.30, 9.0, 15.0);
-      const double cx = x + r + 5.0;
-      const double cy = y + h * 0.5;
-      drawKnobBody(cr, cx, cy, r, frac);
+      const double r = std::clamp(c.h * 0.30, 9.0, 15.0);
+      const double cx = c.x + r + 5.0;
+      const double cy = y + c.h * 0.5;
+      drawKnobBody(cr, cx, cy, r, frac, sk);
       const double tx = cx + r + 7.0;
-      const double tw = x + w - tx - 2.0;
-      embed_detail::text(cr, font_, tx, cy - 1.5, std::clamp(h * 0.26, 8.0, 11.5),
-                         embed_detail::kDim,
+      const double tw = c.x + c.w - tx - 2.0;
+      embed_detail::text(cr, font_, tx, cy - 1.5,
+                         std::clamp(c.h * 0.26, 8.0, 11.5), dim,
                          embed_detail::fit(cr, lab, tw), 2);
-      embed_detail::text(cr, font_, tx, cy + std::clamp(h * 0.30, 9.0, 13.0),
-                         std::clamp(h * 0.28, 8.5, 12.0),
-                         embed_detail::kAccent,
+      embed_detail::text(cr, font_, tx, cy + std::clamp(c.h * 0.30, 9.0, 13.0),
+                         std::clamp(c.h * 0.28, 8.5, 12.0),
+                         embed_detail::toRgb(sk.accent),
                          embed_detail::fit(cr, val, tw), 2);
       return;
     }
     // Grid mode: knob centred, label + value underneath.
-    const double r = std::clamp(h * 0.30, 8.0, 15.0);
-    const double cx = x + w * 0.5;
-    const double cy = y + h * 0.36;
-    drawKnobBody(cr, cx, cy, r, frac);
-    embed_detail::text(cr, font_, cx, y + h - 10.0,
-                       std::clamp(w * 0.11, 7.0, 9.0), embed_detail::kDim,
-                       embed_detail::fit(cr, lab, w - 2.0), 0);
-    embed_detail::text(cr, font_, cx, y + h - 0.5,
-                       std::clamp(w * 0.115, 7.5, 9.5), embed_detail::kText,
-                       embed_detail::fit(cr, val, w - 2.0), 0);
+    const double r = std::clamp(std::min(c.h * 0.30, c.w * 0.30), 8.0, 15.0);
+    const double cx = c.x + c.w * 0.5;
+    const double cy = y + c.h * 0.36;
+    drawKnobBody(cr, cx, cy, r, frac, sk);
+    embed_detail::text(cr, font_, cx, y + c.h - 10.0,
+                       std::clamp(c.w * 0.11, 7.0, 9.0), dim,
+                       embed_detail::fit(cr, lab, c.w - 2.0), 0);
+    embed_detail::text(cr, font_, cx, y + c.h - 0.5,
+                       std::clamp(c.w * 0.115, 7.5, 9.5), legend,
+                       embed_detail::fit(cr, val, c.w - 2.0), 0);
   }
 
-  void drawKnobBody(cairo_t* cr, double cx, double cy, double r, double frac) {
+  void drawKnobBody(cairo_t* cr, double cx, double cy, double r, double frac,
+                    const ui::Skin& sk) {
     cairo_new_path(cr);
     const double a0 = 135.0 * embed_detail::kPi / 180.0;
     const double a1 = 405.0 * embed_detail::kPi / 180.0;
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_width(cr, std::max(2.2, r * 0.24));
     cairo_arc(cr, cx, cy, r, a0, a1);
-    embed_detail::setRgb(cr, {0.07, 0.08, 0.10});
+    embed_detail::setRgb(
+        cr, embed_detail::mix(embed_detail::toRgb(sk.bodyBottom),
+                              {0.0, 0.0, 0.0}, 0.4), 0.95);
     cairo_stroke(cr);
     cairo_arc(cr, cx, cy, r, a0, a0 + (a1 - a0) * frac);
-    embed_detail::setRgb(cr, embed_detail::kAccent);
+    embed_detail::setRgb(cr, embed_detail::toRgb(sk.accent));
     cairo_stroke(cr);
+    const embed_detail::Rgb cap = embed_detail::toRgb(sk.knobCap);
     cairo_pattern_t* pat = cairo_pattern_create_radial(
         cx - r * 0.3, cy - r * 0.35, r * 0.12, cx, cy, r * 0.84);
-    cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.33, 0.36, 0.42);
-    cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.15, 0.17, 0.21);
+    const auto hi = embed_detail::mix(cap, {1, 1, 1}, 0.28);
+    const auto lo = embed_detail::mix(cap, {0, 0, 0}, 0.38);
+    cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
+    cairo_pattern_add_color_stop_rgb(pat, 0.65, cap.r, cap.g, cap.b);
+    cairo_pattern_add_color_stop_rgb(pat, 1.0, lo.r, lo.g, lo.b);
     cairo_arc(cr, cx, cy, r * 0.84, 0, 2 * embed_detail::kPi);
     cairo_set_source(cr, pat);
     cairo_fill_preserve(cr);
     cairo_pattern_destroy(pat);
-    embed_detail::setRgb(cr, {0.04, 0.05, 0.07});
+    embed_detail::setRgb(cr, embed_detail::toRgb(sk.knobEdge));
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
     const double ang = a0 + (a1 - a0) * frac;
     cairo_move_to(cr, cx + std::cos(ang) * r * 0.30, cy + std::sin(ang) * r * 0.30);
     cairo_line_to(cr, cx + std::cos(ang) * r * 0.72, cy + std::sin(ang) * r * 0.72);
-    embed_detail::setRgb(cr, embed_detail::kText);
+    embed_detail::setRgb(cr, embed_detail::toRgb(sk.knobIndicator));
     cairo_set_line_width(cr, 2.0);
     cairo_stroke(cr);
   }
@@ -441,6 +479,7 @@ private:
     cairo_new_path(cr);
     const ParamSpec& s = spec(c.param);
     const double v = shared.get(c.param);
+    const ui::Skin& sk = embed_detail::skinForCell(c, shared);
     std::string textStr;
     bool lit = false;
     bool accentText = false;
@@ -451,9 +490,6 @@ private:
     } else if (embed_detail::isToggle(c.param)) {
       lit = v > 0.5;
       textStr = c.label && c.label[0] ? std::string(c.label) : s.name;
-      if (lit && c.label && c.label[0]) {
-        // Show the control name; the lit fill carries the On state.
-      }
     } else if (embed_detail::isSelect(c.param)) {
       textStr = c.label && c.label[0]
                     ? std::string(c.label) + ": " +
@@ -461,7 +497,6 @@ private:
                     : formatParamValue(shared, c.param, v);
       accentText = true;
     } else {
-      // A continuous parameter shown as a pill (e.g. gate hold or a mode).
       if (c.label && c.label[0]) {
         textStr = std::string(c.label) + ": " +
                   formatParamValue(shared, c.param, v);
@@ -473,22 +508,30 @@ private:
     const double ph = std::min(c.h, 24.0);
     const double py = y + (c.h - ph) * 0.5;
     embed_detail::roundRect(cr, c.x, py, c.w, ph, std::min(6.0, ph * 0.3));
+    const auto offBg = embed_detail::toRgb(sk.btnOff);
+    const auto onBg = embed_detail::toRgb(sk.btnOn);
+    const auto border = embed_detail::mix(offBg, embed_detail::toRgb(sk.legend), 0.28);
     if (lit) {
-      embed_detail::setRgb(cr, embed_detail::kAccent);
+      embed_detail::setRgb(cr, onBg);
       cairo_fill_preserve(cr);
     } else {
-      embed_detail::setRgb(cr, accentText ? embed_detail::Rgb{0.145, 0.165, 0.205}
-                                          : embed_detail::Rgb{0.15, 0.17, 0.21});
+      embed_detail::setRgb(cr, offBg);
       cairo_fill_preserve(cr);
     }
-    embed_detail::setRgb(cr, lit ? embed_detail::kAccent : embed_detail::kEdge, 0.9);
+    embed_detail::setRgb(cr, lit ? embed_detail::mix(onBg, {0, 0, 0}, 0.3) : border,
+                         0.95);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
     const double fs = std::clamp(c.w * 0.075, 7.5, 11.0);
-    embed_detail::text(cr, font_, c.x + c.w * 0.5, py + ph * 0.68, fs,
-                       lit ? embed_detail::Rgb{0.08, 0.07, 0.05}
-                           : (accentText ? embed_detail::kAccent
-                                         : embed_detail::kText),
+    embed_detail::Rgb tc;
+    if (lit) {
+      tc = embed_detail::toRgb(sk.btnTextOn);
+    } else if (accentText) {
+      tc = embed_detail::toRgb(sk.lightFace ? sk.legend : sk.accent);
+    } else {
+      tc = embed_detail::toRgb(sk.btnText);
+    }
+    embed_detail::text(cr, font_, c.x + c.w * 0.5, py + ph * 0.68, fs, tc,
                        embed_detail::fit(cr, textStr, c.w - 6.0), 0);
   }
 

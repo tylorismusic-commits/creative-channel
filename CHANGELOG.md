@@ -48,6 +48,23 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
 - `ccs_ui_preview` renders offscreen panel snapshots for layout review;
   `ccs_panel_test` drives pickers, drags, toggles, stepping and typed entry.
 
+### Changed — 3-bay 500-series rack editor
+
+- Replaced the single-column editor with a three-bay 500-series rack
+  (COLOUR / COMPRESSOR / EQUALISER) in a rack frame with brushed rails and
+  threaded holes, plus an end channel strip for the fixed Suite Channel /
+  Focus controls (INPUT, GATE, DE-ESSER / THD, FILTERS / ROUTING, OUTPUT,
+  PWR / BUS / OS).  The editor is 1128x700 at 1.0x.
+- Each bay now wears the faceplate palette of the selected model's
+  hardware/source plugin and groups its controls like that model's panel:
+  Patina and Suite Rack skins for COLOUR, Comp Suite's ten model skins and
+  the blue-slate Focus strip for COMPRESSOR, and EQ Suite's eight model
+  skins (including the API 560's ten vertical faders) for EQUALISER.
+- The REAPER MCP/TCP embedded strip follows the same bay skins: knobs,
+  pills and section tints take the active model's colours.
+- Fixed `formatParamValue` returning On/Off for stepped parameters without
+  option names (the compressor ratio shown as ratio again).
+
 ### Still to do
 
 - Factory and user presets, LV2 presets and LV2 state.

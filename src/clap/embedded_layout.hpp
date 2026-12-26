@@ -133,7 +133,8 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
       const int col = i % cols;
       const int row = i / cols;
       L.cells.push_back({Kind::Knob, items[static_cast<size_t>(i)].param,
-                         items[static_cast<size_t>(i)].label, false, -1,
+                         items[static_cast<size_t>(i)].label, false,
+                         items[static_cast<size_t>(i)].bay,
                          cx + col * (cellW + colGap),
                          y + row * (knobH + rowGap), cellW, knobH});
     }
@@ -153,7 +154,7 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     k.push_back(knob(P_INPUT, "INPUT"));
     const BayControls bc = kColourModelControlParams[colour];
     for (int i = 0; i < bc.count; ++i) {
-      k.push_back(knob(bc.items[i].param, bc.items[i].label));
+      k.push_back({bc.items[i].param, bc.items[i].label, false, 0});
     }
     knobs(k);
   }
@@ -176,7 +177,7 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     const BayControls bc = kCompModelControlParams[comp];
     for (int i = 0; i < bc.count; ++i) {
       if (bc.items[i].param == P_COMP_AUTO) continue;  // already in the strip
-      k.push_back(knob(bc.items[i].param, bc.items[i].label));
+      k.push_back({bc.items[i].param, bc.items[i].label, false, 1});
     }
     knobs(k);
   }
@@ -202,8 +203,8 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     const ParamSpec* first = &kEqSpecs[static_cast<size_t>(kEqModelFirst[eq])];
     const int count = kEqModelControls[eq];
     for (int i = 0; i < count; ++i) {
-      k.push_back(knob(P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i),
-                       first[i].name));
+      k.push_back({P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i),
+                   first[i].name, false, 2});
     }
     knobs(k);
   }
