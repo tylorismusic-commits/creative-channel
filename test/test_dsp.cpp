@@ -9,6 +9,7 @@
 #include "dsp/engine.hpp"
 #include "dsp/pool.hpp"
 #include "params.hpp"
+#include "presets.hpp"
 #include "state.hpp"
 
 #include "../third_party/suite-pool/eq/dsp/engine.hpp"
@@ -932,6 +933,45 @@ static void test4kEqParity() {
   }
 }
 
+// -------------------------------------------------------------- presets ---
+static void testFactoryPresets() {
+  CHECK(kFactoryPresetCount >= 12);
+  for (int i = 0; i < kFactoryPresetCount; ++i) {
+    const Preset& p = kFactoryPresets[i];
+    CHECK(p.name && p.name[0]);
+    CHECK(p.category && p.category[0]);
+    CHECK(p.count > 0);
+    for (int j = 0; j < i; ++j) {
+      CHECK(std::strcmp(p.name, kFactoryPresets[j].name) != 0);
+    }
+    for (int k = 0; k < p.count; ++k) {
+      const PresetOverride& o = p.overrides[k];
+      CHECK(o.param < P_COUNT);
+      CHECK(std::isfinite(o.value));
+    }
+    std::vector<double> snap(P_COUNT);
+    factoryPresetValues(p, snap.data());
+    for (uint32_t id = 0; id < P_COUNT; ++id) {
+      const ParamSpec& sp = spec(id);
+      CHECK(snap[id] >= sp.min - 1e-9 && snap[id] <= sp.max + 1e-9);
+    }
+    CHECK(snap[P_COLOR_MODEL] >= 0 && snap[P_COLOR_MODEL] <= 15);
+    CHECK(snap[P_COMP_MODEL] >= 0 && snap[P_COMP_MODEL] <= 10);
+    CHECK(snap[P_EQ_TYPE] >= 0 && snap[P_EQ_TYPE] <= 9);
+  }
+  // Every preset names its picks explicitly.
+  for (int i = 0; i < kFactoryPresetCount; ++i) {
+    bool hasColour = false, hasComp = false, hasEq = false;
+    const Preset& p = kFactoryPresets[i];
+    for (int k = 0; k < p.count; ++k) {
+      hasColour |= p.overrides[k].param == P_COLOR_MODEL;
+      hasComp |= p.overrides[k].param == P_COMP_MODEL;
+      hasEq |= p.overrides[k].param == P_EQ_TYPE;
+    }
+    CHECK(hasColour && hasComp && hasEq);
+  }
+}
+
 // ---------------------------------------------------------------- state ---
 static void testStateRoundTrip() {
   Shared a;
@@ -976,6 +1016,7 @@ int main() {
   testPatinaParity();
   testFocusEqParity();
   test4kEqParity();
+  testFactoryPresets();
   testStateRoundTrip();
   if (gFailures == 0) {
     std::printf("creative-channel DSP tests: all passed\n");

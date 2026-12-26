@@ -16,7 +16,7 @@ using namespace ccs;
 
 static bool render(const std::string& fontDir, const std::string& path,
                    int colour, int comp, int eq, int openPicker,
-                   bool edit = false) {
+                   bool edit = false, int headerMode = 0) {
   Shared s;
   s.set(P_COLOR_MODEL, colour);
   s.set(P_COMP_MODEL, comp);
@@ -28,6 +28,11 @@ static bool render(const std::string& fontDir, const std::string& path,
   if (edit) {
     state.editParam = P_COMP_THRESHOLD;
     state.editText = "-12 dB";
+  }
+  if (headerMode == 1) state.presetBrowserOpen = true;
+  if (headerMode == 2) {
+    state.namingPreset = true;
+    state.saveName = "My Preset";
   }
   cairo_surface_t* surf =
       cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
@@ -60,6 +65,10 @@ int main(int argc, char** argv) {
   ok &= render(fontDir, outDir + "/ccs-picker-colour.png", 1, 0, 0, 0);
   ok &= render(fontDir, outDir + "/ccs-picker-eq.png", 1, 0, 3, 2);
   ok &= render(fontDir, outDir + "/ccs-typed-entry.png", 1, 0, 0, -1, true);
+  ok &= render(fontDir, outDir + "/ccs-preset-browser.png", 1, 0, 0, -1,
+               false, 1);
+  ok &= render(fontDir, outDir + "/ccs-preset-save.png", 1, 0, 0, -1, false,
+               2);
   std::printf("ccs_ui_preview: %s -> %s\n", ok ? "ok" : "FAILED",
               outDir.c_str());
   return ok ? 0 : 1;

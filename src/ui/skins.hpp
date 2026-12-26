@@ -267,6 +267,97 @@ inline constexpr Skin kStripSkin = {
     rgb(0.90, 0.55, 0.22), rgb(0.86, 0.87, 0.82), rgb(0.10, 0.08, 0.04),
     rgb(0.42, 0.45, 0.50), false};
 
+
+// Hardware-accurate knob colours for the two console EQs, matching how they
+// are displayed in their original plugins:
+//   Console G (eq model 2) — EQ Suite's band accents: LF grey, LMF blue,
+//     HMF green, HF pink, filters near-white.
+//   4K Console (eq model 9) — Suite Channel's 4K palette: LF amber (black
+//     in Black voicing), LMF blue, HMF green, HF red, filters grey.
+inline bool eqKnobOverride(int eqModel, uint32_t param, bool black4k,
+                           Rgb* cap, Rgb* edge, Rgb* ind) noexcept {
+  const auto mixc = [](Rgb a, Rgb b, double t) {
+    return rgb(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
+               a.b + (b.b - a.b) * t);
+  };
+  const auto luminance = [](Rgb c) {
+    return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  };
+  if (eqModel == 2) {
+    // EQ Suite SSL 4000 G band accents.
+    const Rgb kLf = rgb(0.72, 0.74, 0.78);
+    const Rgb kLmf = rgb(0.18, 0.44, 0.78);
+    const Rgb kHmf = rgb(0.20, 0.62, 0.36);
+    const Rgb kHf = rgb(0.80, 0.26, 0.55);
+    const Rgb kFilter = rgb(0.93, 0.94, 0.95);
+    if (param < P_EQ_BASE) return false;
+    const uint32_t off = param - P_EQ_BASE;
+    Rgb c = kLf;
+    switch (off) {
+      case 18: case 19: c = kLf; break;                 // LF freq / gain
+      case 21: case 22: case 23: c = kLmf; break;       // LMF
+      case 25: case 26: case 27: c = kHmf; break;       // HMF
+      case 29: case 30: c = kHf; break;                 // HF
+      case 32: case 33: c = kFilter; break;             // HPF / LPF
+      default: return false;
+    }
+    // Convert the EQ Suite param id to the Creative block offset once.
+    *cap = c;
+    *edge = mixc(c, rgb(0, 0, 0), 0.35);
+    *ind = luminance(c) > 0.56 ? rgb(0.08, 0.09, 0.10)
+                               : rgb(0.96, 0.96, 0.94);
+    return true;
+  }
+  if (eqModel == 9) {
+    // Suite Channel 4K palette (Black voicing darkens the LF band).
+    struct P { Rgb cap, edge, ind; };
+    const P lfAmber{rgb(0.64, 0.42, 0.16), rgb(0.28, 0.16, 0.05),
+                    rgb(1.0, 0.92, 0.78)};
+    const P lfBlack{rgb(0.13, 0.13, 0.14), rgb(0.035, 0.035, 0.045),
+                    rgb(0.88, 0.88, 0.86)};
+    const P lmf{rgb(0.22, 0.42, 0.72), rgb(0.06, 0.16, 0.34),
+                rgb(0.86, 0.93, 1.0)};
+    const P hmf{rgb(0.24, 0.58, 0.28), rgb(0.06, 0.24, 0.09),
+                rgb(0.90, 1.0, 0.88)};
+    const P hf{rgb(0.72, 0.20, 0.16), rgb(0.34, 0.06, 0.05),
+               rgb(1.0, 0.90, 0.84)};
+    const P filt{rgb(0.72, 0.74, 0.76), rgb(0.40, 0.42, 0.45),
+                 rgb(0.10, 0.11, 0.12)};
+    const P* p = nullptr;
+    switch (param) {
+      case P_RES_LF_FREQ: case P_RES_LF_GAIN: case P_RES_LF_BELL:
+        p = black4k ? &lfBlack : &lfAmber;
+        break;
+      case P_RES_LM_FREQ: case P_RES_LM_GAIN: case P_RES_LM_Q:
+        p = &lmf; break;
+      case P_RES_HM_FREQ: case P_RES_HM_GAIN: case P_RES_HM_Q:
+        p = &hmf; break;
+      case P_RES_HF_FREQ: case P_RES_HF_GAIN: case P_RES_HF_BELL:
+        p = &hf; break;
+      case P_4K_HPF: case P_4K_LPF: p = &filt; break;
+      default: return false;
+    }
+    *cap = p->cap;
+    *edge = p->edge;
+    *ind = p->ind;
+    return true;
+  }
+  return false;
+}
+
+inline Skin themedSkin(const Skin& base, int bay, int eqModel, uint32_t param,
+                       bool black4k) noexcept {
+  if (bay != 2) return base;
+  Skin s = base;
+  Rgb cap, edge, ind;
+  if (eqKnobOverride(eqModel, param, black4k, &cap, &edge, &ind)) {
+    s.knobCap = cap;
+    s.knobEdge = edge;
+    s.knobIndicator = ind;
+  }
+  return s;
+}
+
 inline const Skin& colourSkin(int model) {
   return kColourSkins[clampColourModel(model)];
 }

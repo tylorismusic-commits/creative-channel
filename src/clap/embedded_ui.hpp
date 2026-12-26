@@ -272,12 +272,17 @@ private:
                          embed_detail::kBg.b);
     cairo_paint(cr);
     drawBackground(cr);
-    drawHeader(cr, shared);
+    const double headerBottom = layout_.headY + layout_.headH + 3.0;
+    cairo_save(cr);
+    cairo_rectangle(cr, 0, headerBottom, W, H - headerBottom);
+    cairo_clip(cr);
     drawSections(cr, shared);
     for (const embed::Cell& c : layout_.cells) {
       drawCell(cr, shared, c);
     }
     drawMeters(cr, shared);
+    cairo_restore(cr);
+    drawHeader(cr, shared);
     drawScrollbar(cr);
     cairo_destroy(cr);
     cairo_surface_flush(surf);
@@ -308,30 +313,78 @@ private:
 
   void drawHeader(cairo_t* cr, const Shared& shared) {
     const auto& L = layout_;
+    const double hb = L.headY + L.headH + 3.0;
+    // Opaque header band so scrolled content never shows through.
+    cairo_new_path(cr);
+    cairo_pattern_t* bar = cairo_pattern_create_linear(0, 0, 0, hb);
+    cairo_pattern_add_color_stop_rgb(bar, 0.0, 0.125, 0.138, 0.165);
+    cairo_pattern_add_color_stop_rgb(bar, 1.0, 0.068, 0.076, 0.092);
+    cairo_rectangle(cr, 0, 0, viewW_, hb);
+    cairo_set_source(cr, bar);
+    cairo_fill(cr);
+    cairo_pattern_destroy(bar);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
+    cairo_set_line_width(cr, 1.0);
+    cairo_move_to(cr, 0, hb - 0.5);
+    cairo_line_to(cr, viewW_, hb - 0.5);
+    cairo_stroke(cr);
+    // Power button: Comp Suite glyph in a dark socket.
     const double cx = L.powerRect.x + L.powerRect.w * 0.5;
     const double cy = L.powerRect.y + L.powerRect.h * 0.5;
     const double r = L.powerRect.w * 0.36;
     const bool on = shared.get(P_ENABLED) > 0.5;
     cairo_new_path(cr);
-    cairo_arc(cr, cx, cy, r, 0, 2 * embed_detail::kPi);
-    embed_detail::setRgb(cr, on ? embed_detail::kGreen : embed_detail::kRed,
-                         on ? 0.95 : 0.55);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.45);
+    cairo_arc(cr, cx, cy + 1.0, r + 1.0, 0, 2 * embed_detail::kPi);
     cairo_fill(cr);
+    cairo_pattern_t* pw = cairo_pattern_create_linear(0, cy - r, 0, cy + r);
+    cairo_pattern_add_color_stop_rgb(pw, 0.0, 0.22, 0.23, 0.26);
+    cairo_pattern_add_color_stop_rgb(pw, 1.0, 0.09, 0.10, 0.12);
+    cairo_arc(cr, cx, cy, r, 0, 2 * embed_detail::kPi);
+    cairo_set_source(cr, pw);
+    cairo_fill(cr);
+    cairo_pattern_destroy(pw);
+    cairo_new_path(cr);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.18);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * embed_detail::kPi);
+    cairo_stroke(cr);
+    if (on) {
+      cairo_new_path(cr);
+      cairo_set_source_rgba(cr, 0.30, 0.78, 1.0, 0.25);
+      cairo_set_line_width(cr, std::max(3.0, r * 0.32));
+      cairo_arc(cr, cx, cy, r * 0.47, -embed_detail::kPi / 2 + 0.6,
+                -embed_detail::kPi / 2 + 2 * embed_detail::kPi - 0.6);
+      cairo_stroke(cr);
+    }
+    embed_detail::setRgb(cr, on ? embed_detail::Rgb{0.42, 0.88, 1.0}
+                                : embed_detail::Rgb{0.44, 0.46, 0.50});
+    cairo_new_path(cr);
+    cairo_set_line_width(cr, std::max(1.6, r * 0.15));
+    cairo_arc(cr, cx, cy, r * 0.47, -embed_detail::kPi / 2 + 0.6,
+              -embed_detail::kPi / 2 + 2 * embed_detail::kPi - 0.6);
+    cairo_stroke(cr);
+    cairo_move_to(cr, cx, cy - r * 0.60);
+    cairo_line_to(cr, cx, cy - r * 0.07);
+    cairo_stroke(cr);
     // BUS pill.
     const int bus = static_cast<int>(std::lround(shared.get(P_BUS)));
     char busText[16] = "BUS OFF";
     if (bus > 0) std::snprintf(busText, sizeof(busText), "BUS %c", 'A' + std::min(bus - 1, 7));
     const embed::Rect& b = L.busRect;
-    embed_detail::roundRect(cr, b.x, b.y, b.w, b.h, b.h * 0.5);
+    embed_detail::roundRect(cr, b.x, b.y, b.w, b.h, 4.0);
     embed_detail::setRgb(cr, bus > 0 ? embed_detail::kAccent
-                                     : embed_detail::Rgb{0.18, 0.20, 0.25});
-    cairo_fill(cr);
+                                     : embed_detail::Rgb{0.15, 0.17, 0.20});
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.35);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
     embed_detail::text(cr, font_, b.x + b.w * 0.5, b.y + b.h * 0.70,
                        std::max(7.0, b.h * 0.5),
-                       bus > 0 ? embed_detail::Rgb{0.08, 0.07, 0.05}
+                       bus > 0 ? embed_detail::Rgb{1.0, 1.0, 1.0}
                                : embed_detail::kDim,
                        busText, 0);
-    // Title between the power button and the bus pill.
+    // Wordmark between the power button and the bus pill.
     const double tx = (L.powerRect.x + L.powerRect.w + b.x) * 0.5;
     const double avail = b.x - (L.powerRect.x + L.powerRect.w) - 6.0;
     if (avail > 40.0) {
@@ -345,11 +398,13 @@ private:
 
   void drawSections(cairo_t* cr, const Shared& shared) {
     for (const embed::Section& sec : layout_.sections) {
+      const double sy = sec.y - scrollY_;
+      if (sy + sec.h < -4.0 || sy > viewH_ + 4.0) continue;
       const ui::Skin* baySkin = nullptr;
       if (sec.skin == 0) baySkin = &ui::colourSkin(shared.colourModel());
       else if (sec.skin == 1) baySkin = &ui::compSkin(shared.compModel());
       else if (sec.skin == 2) baySkin = &ui::eqSkin(shared.eqModel());
-      embed_detail::roundRect(cr, sec.x, sec.y, sec.w, sec.h, 5.0);
+      embed_detail::roundRect(cr, sec.x, sy, sec.w, sec.h, 5.0);
       embed_detail::Rgb top = embed_detail::kBoxHi;
       embed_detail::Rgb bot = embed_detail::kBox;
       embed_detail::Rgb title = embed_detail::kAccent;
@@ -359,7 +414,7 @@ private:
         title = embed_detail::toRgb(baySkin->lightFace ? baySkin->legend
                                                        : baySkin->accent);
       }
-      cairo_pattern_t* pat = cairo_pattern_create_linear(0, sec.y, 0, sec.y + sec.h);
+      cairo_pattern_t* pat = cairo_pattern_create_linear(0, sy, 0, sy + sec.h);
       cairo_pattern_add_color_stop_rgb(pat, 0.0, top.r, top.g, top.b);
       cairo_pattern_add_color_stop_rgb(pat, 1.0, bot.r, bot.g, bot.b);
       cairo_set_source(cr, pat);
@@ -368,7 +423,7 @@ private:
       embed_detail::setRgb(cr, embed_detail::kEdge, 0.85);
       cairo_set_line_width(cr, 1.0);
       cairo_stroke(cr);
-      embed_detail::text(cr, font_, sec.x + 6.0, sec.y + 11.5,
+      embed_detail::text(cr, font_, sec.x + 6.0, sy + 11.5,
                          std::clamp(viewW_ * 0.032, 7.5, 10.0), title,
                          sec.title, 2);
     }
@@ -376,8 +431,8 @@ private:
 
   void drawCell(cairo_t* cr, const Shared& shared, const embed::Cell& c) {
     const double y = c.y - scrollY_;
-    if (y + c.h < -4.0 || y > viewH_ + 4.0) {
-      return;  // clipped by the viewport
+    if (y + c.h < layout_.headY + layout_.headH + 3.0 || y > viewH_ + 4.0) {
+      return;  // clipped by the viewport / hidden under the header
     }
     if (c.kind == embed::Kind::Knob) {
       drawKnob(cr, shared, c, y);
@@ -399,7 +454,10 @@ private:
     const std::string val = formatParamValue(shared, param, v);
     const std::string lab =
         embed_detail::upper(c.label.empty() ? s.name : c.label);
-    const ui::Skin& sk = embed_detail::skinForCell(c, shared);
+    const ui::Skin sk = ui::themedSkin(
+        embed_detail::skinForCell(c, shared), c.bay,
+        c.bay == 2 ? shared.eqModel() : -1, param,
+        shared.get(P_4K_TYPE) > 0.5);
     const embed_detail::Rgb legend = embed_detail::toRgb(sk.legend);
     const embed_detail::Rgb dim = embed_detail::toRgb(sk.legendDim);
 
@@ -420,16 +478,17 @@ private:
                          embed_detail::fit(cr, val, tw), 2);
       return;
     }
-    // Grid mode: knob centred, label + value underneath.
-    const double r = std::clamp(std::min(c.h * 0.30, c.w * 0.30), 8.0, 15.0);
+    // Grid mode: knob near the top, its own label + value underneath with
+    // clear space below the tick ring.
+    const double r = std::clamp(std::min(c.h * 0.26, c.w * 0.30), 8.0, 15.0);
     const double cx = c.x + c.w * 0.5;
-    const double cy = y + c.h * 0.36;
+    const double cy = y + std::max(r * 1.25 + 2.0, c.h * 0.31);
     drawKnobBody(cr, cx, cy, r, frac, sk);
-    embed_detail::text(cr, font_, cx, y + c.h - 10.0,
-                       std::clamp(c.w * 0.11, 7.0, 9.0), dim,
+    embed_detail::text(cr, font_, cx, y + c.h - 11.0,
+                       std::clamp(c.w * 0.10, 7.0, 9.0), dim,
                        embed_detail::fit(cr, lab, c.w - 2.0), 0);
-    embed_detail::text(cr, font_, cx, y + c.h - 0.5,
-                       std::clamp(c.w * 0.115, 7.5, 9.5), legend,
+    embed_detail::text(cr, font_, cx, y + c.h - 1.0,
+                       std::clamp(c.w * 0.105, 7.5, 9.5), legend,
                        embed_detail::fit(cr, val, c.w - 2.0), 0);
   }
 

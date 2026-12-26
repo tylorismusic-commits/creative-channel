@@ -8,16 +8,22 @@
 #include "panel.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 
 #include <cairo-ft.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
+#include "../presets.hpp"
+#include "../state.hpp"
 #include "../value_text.hpp"
 #include "geometry.hpp"
 #include "skins.hpp"
@@ -174,11 +180,11 @@ std::string shortEqLabel(uint32_t param) {
   return s;
 }
 
-const Rect kRack{12, 12, 852, 676};
-const Rect kBayColour{24, 48, 204, 604};
-const Rect kBayComp{238, 48, 250, 604};
-const Rect kBayEq{498, 48, 356, 604};
-const Rect kStrip{874, 12, 242, 676};
+const Rect kRack{12, 12 + kHeaderH, 852, 676};
+const Rect kBayColour{24, 48 + kHeaderH, 204, 604};
+const Rect kBayComp{238, 48 + kHeaderH, 250, 604};
+const Rect kBayEq{498, 48 + kHeaderH, 356, 604};
+const Rect kStrip{874, 12 + kHeaderH, 242, 676};
 const Rect kSheetNeutral{0, 0, 0, 0};
 
 // Suite Channel's coloured accents per Patina colour; Suite Rack colours use
@@ -251,7 +257,71 @@ struct Panel::Impl {
   std::vector<ModelRow> rows;
   Rect sheet;
   bool sheetOpen = false;
+  // Presets.
+  struct PresetRow {
+    int row = 0;
+    int kind = 0;  // 0 category, 1 factory, 2 user
+    int index = 0;
+    std::string text;
+    std::string detail;
+  };
+  std::vector<PresetRow> presetRows;
+  int presetRowCount = 0;
+  Rect presetSheet, presetListRect, presetSaveRect, presetCloseRect;
+  std::array<double, P_COUNT> baseline{};
+  bool baselineInit = false;
+  std::vector<std::string> userNames;
+  std::vector<std::string> userPaths;
+  std::vector<std::string> userDetails;
 };
+
+namespace {
+constexpr int kPresetVisibleRows = 17;
+constexpr double kPresetRowH = 26.0;
+
+std::string presetDir() {
+  const char* xdg = std::getenv("XDG_CONFIG_HOME");
+  std::string base = (xdg && *xdg) ? std::string(xdg)
+                                   : (std::string(std::getenv("HOME") ? std::getenv("HOME") : ".") +
+                                      "/.config");
+  return base + "/creativechannel/presets";
+}
+
+// Comp Suite-style power button glyph in a dark socket.
+void drawPowerGlyph(cairo_t* cr, double x, double y, double r, bool on) {
+  cairo_new_path(cr);
+  setRgb(cr, rgb(0, 0, 0), 0.45);
+  cairo_arc(cr, x, y + 1.0, r + 1.0, 0, 2 * kPi);
+  cairo_fill(cr);
+  cairo_pattern_t* pw = cairo_pattern_create_linear(0, y - r, 0, y + r);
+  cairo_pattern_add_color_stop_rgb(pw, 0.0, 0.22, 0.23, 0.26);
+  cairo_pattern_add_color_stop_rgb(pw, 1.0, 0.09, 0.10, 0.12);
+  cairo_arc(cr, x, y, r, 0, 2 * kPi);
+  cairo_set_source(cr, pw);
+  cairo_fill(cr);
+  cairo_pattern_destroy(pw);
+  cairo_new_path(cr);
+  cairo_set_line_width(cr, 1.0);
+  cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.18);
+  cairo_arc(cr, x, y, r - 0.5, 0, 2 * kPi);
+  cairo_stroke(cr);
+  if (on) {
+    cairo_new_path(cr);
+    cairo_set_source_rgba(cr, 0.30, 0.78, 1.0, 0.25);
+    cairo_set_line_width(cr, 4.5);
+    cairo_arc(cr, x, y, r * 0.47, -kPi / 2 + 0.6, -kPi / 2 + 2 * kPi - 0.6);
+    cairo_stroke(cr);
+  }
+  setRgb(cr, on ? rgb(0.42, 0.88, 1.0) : rgb(0.44, 0.46, 0.50));
+  cairo_new_path(cr);
+  cairo_set_line_width(cr, 2.2);
+  cairo_arc(cr, x, y, r * 0.47, -kPi / 2 + 0.6, -kPi / 2 + 2 * kPi - 0.6);
+  cairo_stroke(cr);
+  cairo_move_to(cr, x, y - r * 0.60);
+  cairo_line_to(cr, x, y - r * 0.07);
+  cairo_stroke(cr);
+}
+} // namespace
 
 static const Skin& skinOf(const Cell& c) {
   if (c.style < 0) return kStripSkin;
@@ -331,10 +401,48 @@ void Panel::rebuildLayout(const Shared& shared, PanelState& state) {
   impl_->rows.clear();
   impl_->meterRect = {0, 0, 0, 0};
   impl_->sheetOpen = state.openPicker >= 0;
+  // Plugin header: power button, preset bar, bus and oversampling.
+  {
+    Cell p;
+    p.kind = CellKind::Toggle;
+    p.param = P_ENABLED;
+    p.label = "PWR";
+    p.r = {14, 8, 48, 46};
+    impl_->cells.push_back(p);
+    Cell prev;
+    prev.kind = CellKind::PresetPrev;
+    prev.r = {74, 13, 26, 34};
+    impl_->cells.push_back(prev);
+    Cell open;
+    open.kind = CellKind::PresetOpen;
+    open.r = {100, 13, 296, 34};
+    impl_->cells.push_back(open);
+    Cell next;
+    next.kind = CellKind::PresetNext;
+    next.r = {396, 13, 26, 34};
+    impl_->cells.push_back(next);
+    Cell save;
+    save.kind = CellKind::PresetSave;
+    save.r = {426, 16, 52, 28};
+    impl_->cells.push_back(save);
+    Cell bus;
+    bus.kind = CellKind::Select;
+    bus.param = P_BUS;
+    bus.r = {994, 12, 88, 22};
+    impl_->cells.push_back(bus);
+    Cell os;
+    os.kind = CellKind::Select;
+    os.param = P_OVERSAMPLE;
+    os.r = {994, 36, 88, 20};
+    impl_->cells.push_back(os);
+  }
   layoutBay(shared, 0, kBayColour);
   layoutBay(shared, 1, kBayComp);
   layoutBay(shared, 2, kBayEq);
   layoutStrip(shared);
+  if (state.presetBrowserOpen) {
+    layoutPresetBrowser(shared, state);
+  }
 
   if (state.openPicker >= 0) {
     const int bay = state.openPicker;
@@ -504,13 +612,9 @@ void Panel::layoutStrip(const Shared& shared) {
     c.r = {x, y, w, h};
     impl_->cells.push_back(c);
   };
-  add(CellKind::Toggle, P_ENABLED, "PWR", 884, 18, 36, 34);
-  add(CellKind::Select, P_BUS, "", 1010, 18, 96, 24);
-  add(CellKind::Select, P_OVERSAMPLE, "", 1010, 44, 96, 22);
-
   const double innerX = 884.0;
   const double innerW = 222.0;
-  double y = 68.0;
+  double y = kStrip.y + 10.0;
   const int nBlocks = static_cast<int>(sizeof(kStripBlocks) /
                                        sizeof(kStripBlocks[0]));
   for (int b = 0; b < nBlocks; ++b) {
@@ -612,7 +716,8 @@ void Panel::drawRackFrame(cairo_t* cr) {
   cairo_stroke(cr);
 
   // Top and bottom rack rails (brushed aluminium) with threaded holes.
-  const Rect rails[2] = {{16, 16, 844, 26}, {16, 658, 844, 26}};
+  const Rect rails[2] = {{16, kRack.y + 4, 844, 26},
+                         {16, kRack.y + kRack.h - 30, 844, 26}};
   const Rect bays[3] = {kBayColour, kBayComp, kBayEq};
   for (const Rect& rail : rails) {
     cairo_new_path(cr);
@@ -762,7 +867,8 @@ void Panel::drawCaption(cairo_t* cr, const Caption& cap) {
 
 void Panel::drawKnob(cairo_t* cr, const Cell& c, const Shared& shared) {
   cairo_new_path(cr);
-  const Skin& sk = skinOf(c);
+  const Skin sk = themedSkin(skinOf(c), c.bay, c.style, c.param,
+                             shared.get(P_4K_TYPE) > 0.5);
   const ParamSpec& s = spec(c.param);
   const double v = shared.get(c.param);
   const double frac = clamp01((v - s.min) / std::max(1e-9, s.max - s.min));
@@ -1132,50 +1238,109 @@ void Panel::drawCell(cairo_t* cr, const Cell& c, const Shared& shared,
   }
 }
 
-void Panel::drawStripHeader(cairo_t* cr, const Shared& shared) {
+void Panel::drawTopHeader(cairo_t* cr, const Shared& shared,
+                          PanelState& state) {
   cairo_new_path(cr);
-  const Rgb legend = kStripSkin.legend;
-  const Rgb legendDim = kStripSkin.legendDim;
-  const Rgb acc = stripAccentFor(shared);
-  const bool on = shared.get(P_ENABLED) > 0.5;
-  cairo_arc(cr, 902, 34, 12.5, 0, 2 * kPi);
-  setRgb(cr, on ? rgb(0.47, 0.78, 0.42) : rgb(0.85, 0.36, 0.30),
-         on ? 0.95 : 0.55);
+  // Comp Suite-style plugin header bar.
+  cairo_pattern_t* bar = cairo_pattern_create_linear(0, 0, 0, kHeaderH);
+  cairo_pattern_add_color_stop_rgb(bar, 0.0, 0.125, 0.138, 0.165);
+  cairo_pattern_add_color_stop_rgb(bar, 1.0, 0.068, 0.076, 0.092);
+  cairo_rectangle(cr, 0, 0, kBaseWidth, kHeaderH);
+  cairo_set_source(cr, bar);
   cairo_fill(cr);
-  cairo_new_path(cr);
-  cairo_arc(cr, 902, 34, 12.5, 0, 2 * kPi);
-  setRgb(cr, rgb(0.04, 0.05, 0.07));
-  cairo_set_line_width(cr, 1.4);
+  cairo_pattern_destroy(bar);
+  cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.08);
+  cairo_set_line_width(cr, 1.0);
+  cairo_move_to(cr, 0, 0.5);
+  cairo_line_to(cr, kBaseWidth, 0.5);
   cairo_stroke(cr);
-  text(cr, impl_->font, 902, 56, 7.2, legendDim, "PWR", 0);
-  text(cr, impl_->font, 924, 32, 12.5, legend, "CHANNEL", 2);
-  text(cr, impl_->font, 924, 45, 7.6, legendDim, "STRIP", 2);
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
+  cairo_move_to(cr, 0, kHeaderH - 0.5);
+  cairo_line_to(cr, kBaseWidth, kHeaderH - 0.5);
+  cairo_stroke(cr);
 
+  // Power button (Comp Suite glyph).
+  drawPowerGlyph(cr, 38, 29, 15.0, shared.get(P_ENABLED) > 0.5);
+
+  // Preset bar.
+  cairo_new_path(cr);
+  roundRect(cr, 74, 13, 404, 34, 4.0);
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.35);
+  cairo_fill_preserve(cr);
+  cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.12);
+  cairo_set_line_width(cr, 1.0);
+  cairo_stroke(cr);
+  text(cr, impl_->font, 87, 36, 20, rgb(0.72, 0.75, 0.78), "\u2039", 0);
+  text(cr, impl_->font, 409, 36, 20, rgb(0.72, 0.75, 0.78), "\u203a", 0);
+  if (state.namingPreset) {
+    cairo_new_path(cr);
+    roundRect(cr, 100, 17, 294, 26, 3.0);
+    setRgb(cr, rgb(0.025, 0.03, 0.04), 0.98);
+    cairo_fill_preserve(cr);
+    setRgb(cr, stripAccentFor(shared), 0.9);
+    cairo_set_line_width(cr, 1.2);
+    cairo_stroke(cr);
+    const std::string shown =
+        state.saveName.empty() ? "Preset name..." : state.saveName + "_";
+    text(cr, impl_->font, 107, 35, 12.5,
+         state.saveName.empty() ? rgb(0.45, 0.48, 0.52) : rgb(0.93, 0.92, 0.88),
+         fitText(cr, shown, 280).c_str(), 2);
+  } else {
+    std::string label = "Init";
+    if (state.presetIndex >= 0) {
+      if (state.presetIndex < kFactoryPresetCount) {
+        label = kFactoryPresets[state.presetIndex].name;
+      } else {
+        const size_t ui = static_cast<size_t>(state.presetIndex - kFactoryPresetCount);
+        if (ui < impl_->userNames.size()) label = impl_->userNames[ui];
+      }
+    }
+    if (state.presetDirty) label += " *";
+    text(cr, impl_->font, 251, 36, 13.5, rgb(0.90, 0.92, 0.94),
+         fitText(cr, label, 284).c_str(), 0);
+  }
+  cairo_new_path(cr);
+  roundRect(cr, 426, 17, 50, 26, 4.0);
+  setRgb(cr, rgb(0.13, 0.15, 0.185));
+  cairo_fill_preserve(cr);
+  setRgb(cr, rgb(1, 1, 1), 0.16);
+  cairo_set_line_width(cr, 1.0);
+  cairo_stroke(cr);
+  text(cr, impl_->font, 451, 34, 8.2, rgb(0.82, 0.85, 0.88), "SAVE", 0);
+
+  // Wordmark and subtitle.
+  text(cr, impl_->font, 668, 37, 20.5, rgb(0.80, 0.82, 0.84),
+       "CREATIVE CHANNEL SUITE", 0);
+  text(cr, impl_->font, 668, 51, 7.3, rgb(0.52, 0.56, 0.62),
+       "3-BAY CHANNEL STRIP  \u00b7  COLOUR  \u00b7  COMPRESSOR  \u00b7  EQUALISER",
+       0);
+
+  // BUS and OS pills on the right.
+  const Rgb acc = stripAccentFor(shared);
   const int bus = static_cast<int>(std::lround(shared.get(P_BUS)));
   char busText[24] = "BUS OFF";
   if (bus > 0) {
     std::snprintf(busText, sizeof(busText), "BUS %c", 'A' + std::min(bus - 1, 7));
   }
   cairo_new_path(cr);
-  roundRect(cr, 1010, 17, 96, 21, 4.0);
-  setRgb(cr, bus > 0 ? acc : kStripSkin.btnOff);
+  roundRect(cr, 994, 12, 88, 22, 4.0);
+  setRgb(cr, bus > 0 ? acc : rgb(0.15, 0.17, 0.20));
   cairo_fill_preserve(cr);
   cairo_set_source_rgba(cr, 0, 0, 0, 0.35);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
-  text(cr, impl_->font, 1058, 31.5, 8.8, bus > 0 ? rgb(1, 1, 1) : kStripSkin.btnText,
-       busText, 0);
-
+  text(cr, impl_->font, 1038, 27, 9.0,
+       bus > 0 ? rgb(1, 1, 1) : rgb(0.72, 0.76, 0.80), busText, 0);
   const int os = static_cast<int>(std::lround(shared.get(P_OVERSAMPLE)));
   const char* osText = os == 0 ? "OS OFF" : (os == 1 ? "OS 2x" : "OS 4x");
   cairo_new_path(cr);
-  roundRect(cr, 1010, 41, 96, 20, 4.0);
-  setRgb(cr, kStripSkin.btnOff);
+  roundRect(cr, 994, 36, 88, 20, 4.0);
+  setRgb(cr, rgb(0.15, 0.17, 0.20));
   cairo_fill_preserve(cr);
   cairo_set_source_rgba(cr, 0, 0, 0, 0.35);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
-  text(cr, impl_->font, 1058, 55, 8.6, kStripSkin.btnText, osText, 0);
+  text(cr, impl_->font, 1038, 50, 8.8, rgb(0.72, 0.76, 0.80), osText, 0);
 }
 
 void Panel::drawStrip(cairo_t* cr, const Shared& shared, PanelState& state) {
@@ -1222,7 +1387,6 @@ void Panel::drawStrip(cairo_t* cr, const Shared& shared, PanelState& state) {
     cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
     cairo_stroke(cr);
   }
-  drawStripHeader(cr, shared);
   drawMeters(cr, impl_->meterRect, shared);
 }
 
@@ -1372,7 +1536,7 @@ void Panel::drawEditOverlay(cairo_t* cr, const Shared& shared,
                             PanelState& state) {
   if (state.editParam < 0) return;
   cairo_new_path(cr);
-  const Rect box{364, 610, 400, 40};
+  const Rect box{364, kBaseHeight - 92, 400, 40};
   roundRect(cr, box.x, box.y, box.w, box.h, 8.0);
   setRgb(cr, rgb(0.08, 0.09, 0.12));
   cairo_fill_preserve(cr);
@@ -1388,9 +1552,11 @@ void Panel::drawEditOverlay(cairo_t* cr, const Shared& shared,
 }
 
 void Panel::draw(cairo_t* cr, const Shared& shared, PanelState& state) {
+  refreshPresetDirty(shared, state);
   rebuildLayout(shared, state);
   cairo_save(cr);
   drawFace(cr);
+  drawTopHeader(cr, shared, state);
   drawRackFrame(cr);
   for (int bay = 0; bay < 3; ++bay) {
     const Rect box = bay == 0 ? kBayColour : (bay == 1 ? kBayComp : kBayEq);
@@ -1417,6 +1583,7 @@ void Panel::draw(cairo_t* cr, const Shared& shared, PanelState& state) {
     drawBayHeader(cr, bay, box, shared, state);
   }
   drawPickerSheet(cr, shared, state);
+  drawPresetBrowser(cr, shared, state);
   drawEditOverlay(cr, shared, state);
   cairo_restore(cr);
 }
@@ -1424,6 +1591,327 @@ void Panel::draw(cairo_t* cr, const Shared& shared, PanelState& state) {
 // ---------------------------------------------------------------------------
 // Input
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Presets (factory + user) and the preset browser
+// ---------------------------------------------------------------------------
+void Panel::reloadUserPresets() {
+  namespace fs = std::filesystem;
+  Impl& I = *impl_;
+  I.userNames.clear();
+  I.userPaths.clear();
+  I.userDetails.clear();
+  std::error_code ec;
+  const fs::path dir = presetDir();
+  if (!fs::exists(dir, ec)) return;
+  std::vector<fs::path> files;
+  for (const auto& e : fs::directory_iterator(dir, ec)) {
+    if (e.is_regular_file() && e.path().extension() == ".ccs") {
+      files.push_back(e.path());
+    }
+  }
+  std::sort(files.begin(), files.end());
+  for (const fs::path& f : files) {
+    std::ifstream in(f, std::ios::binary);
+    const std::string blob((std::istreambuf_iterator<char>(in)),
+                           std::istreambuf_iterator<char>());
+    if (blob.size() != 12 + static_cast<size_t>(P_COUNT) * 8) continue;
+    Shared tmp;
+    if (!deserializeState(tmp, blob.data(), blob.size())) continue;
+    I.userNames.push_back(f.stem().string());
+    I.userPaths.push_back(f.string());
+    I.userDetails.push_back(std::string(kColourModelNames[tmp.colourModel()]) +
+                            " / " + kCompModelNames[tmp.compModel()] + " / " +
+                            kEqModelNames[tmp.eqModel()]);
+  }
+}
+
+void Panel::refreshPresetDirty(const Shared& shared, PanelState& state) {
+  Impl& I = *impl_;
+  if (!I.baselineInit) {
+    for (uint32_t p = 0; p < P_COUNT; ++p) I.baseline[p] = shared.get(p);
+    I.baselineInit = true;
+    state.presetDirty = false;
+    return;
+  }
+  for (uint32_t p = 0; p < P_COUNT; ++p) {
+    if (std::fabs(I.baseline[static_cast<size_t>(p)] - shared.get(p)) >
+        1.0e-9) {
+      state.presetDirty = true;
+      break;
+    }
+  }
+}
+
+bool Panel::applyPreset(Shared& shared, PanelState& state, int listIndex) {
+  Impl& I = *impl_;
+  std::array<double, P_COUNT> snap{};
+  const int total = kFactoryPresetCount + static_cast<int>(I.userNames.size());
+  if (listIndex < 0 || listIndex >= total) return false;
+  if (listIndex < kFactoryPresetCount) {
+    factoryPresetValues(kFactoryPresets[listIndex], snap.data());
+  } else {
+    const size_t ui = static_cast<size_t>(listIndex - kFactoryPresetCount);
+    if (ui >= I.userPaths.size()) return false;
+    std::ifstream in(I.userPaths[ui], std::ios::binary);
+    const std::string blob((std::istreambuf_iterator<char>(in)),
+                           std::istreambuf_iterator<char>());
+    Shared tmp;
+    if (!deserializeState(tmp, blob.data(), blob.size())) {
+      state.presetNotice = "Could not load that preset";
+      return false;
+    }
+    for (uint32_t p = 0; p < P_COUNT; ++p) snap[p] = tmp.get(p);
+  }
+  for (uint32_t p = 0; p < P_COUNT; ++p) {
+    const double v = snap[p];
+    if (std::fabs(shared.get(p) - v) > 1.0e-12) {
+      shared.set(p, v);
+    }
+  }
+  I.baseline = snap;
+  I.baselineInit = true;
+  state.presetIndex = listIndex;
+  state.presetDirty = false;
+  state.presetNotice.clear();
+  return true;
+}
+
+void Panel::stepPreset(Shared& shared, PanelState& state, int dir) {
+  Impl& I = *impl_;
+  const int total = kFactoryPresetCount + static_cast<int>(I.userNames.size());
+  if (total <= 0) return;
+  int next = state.presetIndex;
+  if (next < 0) {
+    next = dir > 0 ? 0 : total - 1;
+  } else {
+    next = (next + dir + total) % total;
+  }
+  applyPreset(shared, state, next);
+}
+
+void Panel::saveUserPreset(Shared& shared, PanelState& state) {
+  Impl& I = *impl_;
+  namespace fs = std::filesystem;
+  std::string name = state.saveName;
+  // Trim and strip path separators.
+  while (!name.empty() &&
+         std::isspace(static_cast<unsigned char>(name.front()))) {
+    name.erase(name.begin());
+  }
+  while (!name.empty() &&
+         std::isspace(static_cast<unsigned char>(name.back()))) {
+    name.pop_back();
+  }
+  for (char& c : name) {
+    if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' ||
+        c == '"' || c == '<' || c == '>' || c == '|') {
+      c = '_';
+    }
+  }
+  if (name.empty()) name = "My Preset";
+  std::error_code ec;
+  const fs::path dir = presetDir();
+  fs::create_directories(dir, ec);
+  const fs::path path = dir / (name + ".ccs");
+  const std::string blob = serializeState(shared);
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) {
+    state.presetNotice = "Could not save preset";
+    return;
+  }
+  out.write(blob.data(), static_cast<std::streamsize>(blob.size()));
+  out.close();
+  reloadUserPresets();
+  for (size_t i = 0; i < I.userNames.size(); ++i) {
+    if (I.userNames[i] == name) {
+      state.presetIndex = kFactoryPresetCount + static_cast<int>(i);
+      break;
+    }
+  }
+  for (uint32_t p = 0; p < P_COUNT; ++p) I.baseline[p] = shared.get(p);
+  I.baselineInit = true;
+  state.presetDirty = false;
+  state.presetNotice.clear();
+}
+
+void Panel::deleteUserPreset(PanelState& state, int userIndex) {
+  Impl& I = *impl_;
+  namespace fs = std::filesystem;
+  if (userIndex < 0 || userIndex >= static_cast<int>(I.userPaths.size())) {
+    return;
+  }
+  std::error_code ec;
+  fs::remove(I.userPaths[static_cast<size_t>(userIndex)], ec);
+  const int removedList = kFactoryPresetCount + userIndex;
+  if (state.presetIndex == removedList) {
+    state.presetIndex = -1;
+  } else if (state.presetIndex > removedList) {
+    --state.presetIndex;
+  }
+  reloadUserPresets();
+}
+
+void Panel::layoutPresetBrowser(const Shared& shared, PanelState& state) {
+  (void)shared;
+  Impl& I = *impl_;
+  I.presetSheet = {204, 80, 720, 600};
+  I.presetListRect = {I.presetSheet.x + 10, I.presetSheet.y + 50,
+                      I.presetSheet.w - 20, kPresetVisibleRows * kPresetRowH};
+  I.presetSaveRect = {I.presetSheet.x + 16, I.presetSheet.y + 600 - 46, 210, 30};
+  I.presetCloseRect = {I.presetSheet.x + 720 - 16 - 96,
+                       I.presetSheet.y + 600 - 46, 96, 30};
+  I.presetRows.clear();
+  int row = 0;
+  const char* lastCat = nullptr;
+  for (int i = 0; i < kFactoryPresetCount; ++i) {
+    const Preset& p = kFactoryPresets[i];
+    if (!lastCat || std::strcmp(lastCat, p.category) != 0) {
+      lastCat = p.category;
+      Impl::PresetRow r;
+      r.row = row++;
+      r.kind = 0;
+      r.text = p.category;
+      I.presetRows.push_back(r);
+    }
+    std::array<double, P_COUNT> snap{};
+    factoryPresetValues(p, snap.data());
+    Impl::PresetRow r;
+    r.row = row++;
+    r.kind = 1;
+    r.index = i;
+    r.text = p.name;
+    r.detail = std::string(kColourModelNames[clampColourModel(
+                   static_cast<int>(snap[P_COLOR_MODEL] + 0.5))]) +
+               " / " + kCompModelNames[clampCompModel(
+                             static_cast<int>(snap[P_COMP_MODEL] + 0.5))] +
+               " / " + kEqModelNames[clampEqModel(
+                             static_cast<int>(snap[P_EQ_TYPE] + 0.5))];
+    I.presetRows.push_back(r);
+  }
+  if (!I.userNames.empty()) {
+    Impl::PresetRow h;
+    h.row = row++;
+    h.kind = 0;
+    h.text = "USER";
+    I.presetRows.push_back(h);
+    for (size_t u = 0; u < I.userNames.size(); ++u) {
+      Impl::PresetRow r;
+      r.row = row++;
+      r.kind = 2;
+      r.index = static_cast<int>(u);
+      r.text = I.userNames[u];
+      r.detail = I.userDetails[u];
+      I.presetRows.push_back(r);
+    }
+  }
+  I.presetRowCount = row;
+  const int maxScroll = std::max(0, row - kPresetVisibleRows);
+  state.presetScroll = std::clamp(state.presetScroll, 0, maxScroll);
+}
+
+void Panel::drawPresetBrowser(cairo_t* cr, const Shared& shared,
+                              PanelState& state) {
+  if (!state.presetBrowserOpen) return;
+  Impl& I = *impl_;
+  cairo_new_path(cr);
+  cairo_set_source_rgba(cr, 0, 0, 0, 0.66);
+  cairo_rectangle(cr, 0, 0, kBaseWidth, kBaseHeight);
+  cairo_fill(cr);
+  const Rect& sh = I.presetSheet;
+  cairo_new_path(cr);
+  roundRect(cr, sh.x, sh.y, sh.w, sh.h, 9.0);
+  setRgb(cr, rgb(0.085, 0.095, 0.12));
+  cairo_fill_preserve(cr);
+  setRgb(cr, stripAccentFor(shared), 0.85);
+  cairo_set_line_width(cr, 1.3);
+  cairo_stroke(cr);
+  text(cr, impl_->font, sh.x + 16, sh.y + 27, 14.0, stripAccentFor(shared),
+       "PRESET BROWSER", 2);
+  text(cr, impl_->font, sh.x + sh.w - 16, sh.y + 26, 8.4, rgb(0.58, 0.62, 0.68),
+       "CLICK TO LOAD  \u00b7  RIGHT-CLICK A USER PRESET TO DELETE  \u00b7  ESC TO CLOSE",
+       1);
+  cairo_new_path(cr);
+  cairo_rectangle(cr, sh.x + 10, sh.y + 40, sh.w - 20, 1.0);
+  cairo_set_source_rgba(cr, 1, 1, 1, 0.08);
+  cairo_fill(cr);
+  // Rows (clipped to the list viewport so scrolling never bleeds).
+  const Rect& lr = I.presetListRect;
+  cairo_save(cr);
+  cairo_new_path(cr);
+  cairo_rectangle(cr, lr.x, lr.y, lr.w, lr.h);
+  cairo_clip(cr);
+  const int listIndex = state.presetIndex;
+  for (const Impl::PresetRow& r : I.presetRows) {
+    const double y = lr.y + (r.row - state.presetScroll) * kPresetRowH;
+    if (y + kPresetRowH < lr.y || y > lr.y + lr.h) continue;
+    if (r.kind == 0) {
+      text(cr, impl_->font, lr.x + 12, y + 17, 10.2, rgb(0.52, 0.66, 0.80),
+           upper(r.text).c_str(), 2);
+    } else {
+      const int li = r.kind == 1 ? r.index : kFactoryPresetCount + r.index;
+      const bool sel = li == listIndex;
+      cairo_new_path(cr);
+      roundRect(cr, lr.x + 4, y + 1, lr.w - 8, kPresetRowH - 2, 4.0);
+      if (sel) {
+        setRgb(cr, stripAccentFor(shared), 0.85);
+        cairo_fill(cr);
+      } else {
+        cairo_set_source_rgba(cr, 1, 1, 1, 0.035);
+        cairo_fill(cr);
+      }
+      const Rgb ink = sel ? rgb(0.08, 0.07, 0.05) : rgb(0.90, 0.89, 0.85);
+      text(cr, impl_->font, lr.x + 18, y + 18, 12.0, ink,
+           fitText(cr, r.text, lr.w * 0.45).c_str(), 2);
+      text(cr, impl_->font, lr.x + lr.w - 14, y + 18, 8.8,
+           sel ? rgb(0.16, 0.13, 0.08) : rgb(0.58, 0.62, 0.68),
+           fitText(cr, r.detail, lr.w * 0.48).c_str(), 1);
+    }
+  }
+  cairo_restore(cr);
+  if (I.presetRowCount > kPresetVisibleRows) {
+    const double trackX = lr.x + lr.w + 2;
+    const double frac = static_cast<double>(kPresetVisibleRows) /
+                        static_cast<double>(I.presetRowCount);
+    const double thumbH = std::max(20.0, lr.h * frac);
+    const int maxScroll = I.presetRowCount - kPresetVisibleRows;
+    const double ty = lr.y + (lr.h - thumbH) *
+                                  (maxScroll > 0 ? static_cast<double>(state.presetScroll) /
+                                                       static_cast<double>(maxScroll)
+                                                 : 0.0);
+    cairo_new_path(cr);
+    roundRect(cr, trackX, lr.y, 4, lr.h, 2);
+    setRgb(cr, rgb(0.05, 0.06, 0.08));
+    cairo_fill(cr);
+    cairo_new_path(cr);
+    roundRect(cr, trackX, ty, 4, thumbH, 2);
+    setRgb(cr, rgb(0.58, 0.62, 0.68), 0.9);
+    cairo_fill(cr);
+  }
+  // Footer buttons.
+  const struct {
+    Rect r;
+    const char* label;
+    bool lit;
+  } buttons[2] = {{I.presetSaveRect, "SAVE CURRENT...", false},
+                  {I.presetCloseRect, "CLOSE", true}};
+  for (const auto& b : buttons) {
+    cairo_new_path(cr);
+    roundRect(cr, b.r.x, b.r.y, b.r.w, b.r.h, 4.0);
+    setRgb(cr, b.lit ? stripAccentFor(shared) : rgb(0.14, 0.16, 0.20));
+    cairo_fill_preserve(cr);
+    setRgb(cr, rgb(1, 1, 1), 0.16);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+    text(cr, impl_->font, b.r.x + b.r.w * 0.5, b.r.y + 19.5, 9.2,
+         b.lit ? rgb(0.08, 0.07, 0.05) : rgb(0.86, 0.88, 0.90), b.label, 0);
+  }
+  if (!state.presetNotice.empty()) {
+    text(cr, impl_->font, I.presetSaveRect.x + I.presetSaveRect.w + 14,
+         I.presetSaveRect.y + 20, 9.0, rgb(0.86, 0.55, 0.40),
+         state.presetNotice.c_str(), 2);
+  }
+}
+
 void Panel::cycleSelect(Shared& shared, uint32_t param, int dir) {
   const ParamSpec& s = spec(param);
   const int lo = static_cast<int>(std::lround(s.min));
@@ -1456,6 +1944,12 @@ void Panel::commitEdit(Shared& shared, PanelState& state, bool apply) {
 bool Panel::mouseDown(Shared& shared, PanelState& state, double x, double y,
                       int button) {
   rebuildLayout(shared, state);
+  if (state.namingPreset) {
+    if (!state.saveName.empty()) saveUserPreset(shared, state);
+    state.namingPreset = false;
+    state.saveName.clear();
+    return true;
+  }
   if (state.editParam >= 0) {
     commitEdit(shared, state, true);
     editFocus_ = false;
@@ -1472,9 +1966,73 @@ bool Panel::mouseDown(Shared& shared, PanelState& state, double x, double y,
     state.openPicker = -1;
     return true;
   }
+  if (state.presetBrowserOpen) {
+    Impl& I = *impl_;
+    if (I.presetSaveRect.contains(x, y)) {
+      state.presetBrowserOpen = false;
+      state.namingPreset = true;
+      state.saveName = "My Preset";
+      return true;
+    }
+    if (I.presetCloseRect.contains(x, y)) {
+      state.presetBrowserOpen = false;
+      return true;
+    }
+    const Rect& lr = I.presetListRect;
+    if (lr.contains(x, y)) {
+      const int row = state.presetScroll +
+                      static_cast<int>((y - lr.y) / kPresetRowH);
+      for (const Impl::PresetRow& r : I.presetRows) {
+        if (r.row != row) continue;
+        if (r.kind == 1) {
+          applyPreset(shared, state, r.index);
+          state.presetBrowserOpen = false;
+          return true;
+        }
+        if (r.kind == 2) {
+          if (button == 3) {
+            deleteUserPreset(state, r.index);
+            layoutPresetBrowser(shared, state);
+            return true;
+          }
+          applyPreset(shared, state, kFactoryPresetCount + r.index);
+          state.presetBrowserOpen = false;
+          return true;
+        }
+        return true;
+      }
+      return true;
+    }
+    state.presetBrowserOpen = false;
+    return true;
+  }
   const Cell* c = hit(x, y);
   if (!c) return false;
+  if (c->kind == CellKind::PresetPrev) {
+    stepPreset(shared, state, -1);
+    return true;
+  }
+  if (c->kind == CellKind::PresetNext) {
+    stepPreset(shared, state, 1);
+    return true;
+  }
+  if (c->kind == CellKind::PresetSave) {
+    state.namingPreset = true;
+    state.saveName = "My Preset";
+    return true;
+  }
+  if (c->kind == CellKind::PresetOpen) {
+    reloadUserPresets();
+    state.presetBrowserOpen = true;
+    layoutPresetBrowser(shared, state);
+    return true;
+  }
   if (button == 3) {
+    const bool editable =
+        c->kind == CellKind::Knob || c->kind == CellKind::Toggle ||
+        c->kind == CellKind::Select || c->kind == CellKind::Fader ||
+        c->kind == CellKind::VFader || c->kind == CellKind::HFader;
+    if (!editable) return false;
     state.editParam = static_cast<int>(c->param);
     state.editText = formatEditValue(shared, c->param, shared.get(c->param));
     editFocus_ = true;
@@ -1585,7 +2143,16 @@ bool Panel::wheel(Shared& shared, PanelState& state, double x, double y,
                   double steps) {
   if (steps == 0.0) return false;
   rebuildLayout(shared, state);
-  if (state.openPicker >= 0 || state.editParam >= 0) return false;
+  if (state.presetBrowserOpen) {
+    const int maxScroll =
+        std::max(0, impl_->presetRowCount - kPresetVisibleRows);
+    state.presetScroll = std::clamp(
+        state.presetScroll + (steps > 0 ? -1 : 1), 0, maxScroll);
+    return true;
+  }
+  if (state.openPicker >= 0 || state.editParam >= 0 || state.namingPreset) {
+    return false;
+  }
   const Cell* c = hit(x, y);
   if (!c) return false;
   const int dir = steps > 0 ? 1 : -1;
@@ -1612,6 +2179,37 @@ bool Panel::wheel(Shared& shared, PanelState& state, double x, double y,
 }
 
 bool Panel::key(Shared& shared, PanelState& state, int cp) {
+  if (state.namingPreset) {
+    if (cp == 27) {
+      state.namingPreset = false;
+      state.saveName.clear();
+      return true;
+    }
+    if (cp == 13 || cp == 10) {
+      if (!state.saveName.empty()) saveUserPreset(shared, state);
+      state.namingPreset = false;
+      state.saveName.clear();
+      return true;
+    }
+    if (cp == 8 || cp == 127) {
+      if (!state.saveName.empty()) state.saveName.pop_back();
+      return true;
+    }
+    if (cp >= 32 && cp < 127) {
+      if (state.saveName.size() < 40) {
+        state.saveName.push_back(static_cast<char>(cp));
+      }
+      return true;
+    }
+    return false;
+  }
+  if (state.presetBrowserOpen) {
+    if (cp == 27) {
+      state.presetBrowserOpen = false;
+      return true;
+    }
+    return false;
+  }
   if (state.openPicker >= 0) {
     if (cp == 27) {
       state.openPicker = -1;

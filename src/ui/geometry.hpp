@@ -8,7 +8,8 @@
 namespace ccs::ui {
 
 inline constexpr double kBaseWidth = 1128.0;
-inline constexpr double kBaseHeight = 700.0;
+inline constexpr double kBaseHeight = 760.0;
+inline constexpr double kHeaderH = 60.0;
 inline constexpr double kMinScale = 0.5;
 inline constexpr double kMaxScale = 2.0;
 

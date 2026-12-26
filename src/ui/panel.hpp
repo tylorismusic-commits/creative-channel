@@ -17,7 +17,8 @@
 
 namespace ccs::ui {
 
-enum class CellKind { Knob, Toggle, Select, Fader, VFader, HFader, Picker };
+enum class CellKind { Knob, Toggle, Select, Fader, VFader, HFader, Picker,
+                      PresetOpen, PresetPrev, PresetNext, PresetSave };
 
 struct Rect {
   double x = 0.0, y = 0.0, w = 0.0, h = 0.0;
@@ -37,6 +38,13 @@ struct Cell {
 
 struct PanelState {
   int openPicker = -1;  // 0 colour, 1 compressor, 2 EQ
+  bool presetBrowserOpen = false;
+  int presetIndex = -1;  // factory index or kFactoryPresetCount + user index
+  bool presetDirty = false;
+  bool namingPreset = false;
+  std::string saveName;
+  int presetScroll = 0;
+  std::string presetNotice;
   int dragParam = -1;
   bool dragFader = false;
   double dragStartY = 0.0;
@@ -96,6 +104,13 @@ private:
   void rebuildLayout(const Shared& shared, PanelState& state);
   void layoutBay(const Shared& shared, int bay, const Rect& box);
   void layoutStrip(const Shared& shared);
+  void layoutPresetBrowser(const Shared& shared, PanelState& state);
+  void refreshPresetDirty(const Shared& shared, PanelState& state);
+  void reloadUserPresets();
+  bool applyPreset(Shared& shared, PanelState& state, int listIndex);
+  void saveUserPreset(Shared& shared, PanelState& state);
+  void deleteUserPreset(PanelState& state, int userIndex);
+  void stepPreset(Shared& shared, PanelState& state, int dir);
   const Cell* hit(double x, double y) const;
   void commitEdit(Shared& shared, PanelState& state, bool apply);
   void cycleSelect(Shared& shared, uint32_t param, int dir);
@@ -107,7 +122,8 @@ private:
   void drawBayHeader(cairo_t* cr, int bay, const Rect& box,
                      const Shared& shared, PanelState& state);
   void drawStrip(cairo_t* cr, const Shared& shared, PanelState& state);
-  void drawStripHeader(cairo_t* cr, const Shared& shared);
+  void drawTopHeader(cairo_t* cr, const Shared& shared, PanelState& state);
+  void drawPresetBrowser(cairo_t* cr, const Shared& shared, PanelState& state);
   void drawMeters(cairo_t* cr, const Rect& r, const Shared& shared);
   void drawCaption(cairo_t* cr, const Caption& cap);
   void drawCell(cairo_t* cr, const Cell& c, const Shared& shared,

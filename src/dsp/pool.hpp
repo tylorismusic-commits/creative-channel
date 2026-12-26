@@ -31,24 +31,24 @@ enum class CompModel : int {
 inline constexpr int kCompModelCount = static_cast<int>(CompModel::Count);
 
 inline constexpr const char* kCompModelNames[] = {
-    "76Blue", "76Black", "2A", "3A", "Xpress", "VCA",
-    "Clean",  "Molot",   "Red", "Easy", "Focus"};
+    "FET Blue", "FET Black", "Opto 2", "Opto 3", "Diode", "Bus VCA",
+    "Clean",    "Colour Comp", "Red VCA", "Drum Comp", "Channel Comp"};
 
 inline constexpr const char* kCompModelSources[] = {
     "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite",
     "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite",
-    "Suite Channel Focus"};
+    "Focus Channel"};
 
 inline constexpr const char* kCompModelNotes[] = {
-    "1176-family FET, blue stripe",
-    "1176-family FET, black face",
-    "LA-2A-family optical leveler",
-    "Faster LA-3A-family optical leveler",
-    "Distressor-family diode compressor",
-    "SSL-style stereo bus VCA",
+    "Blue-stripe FET limiter",
+    "Black-face FET limiter",
+    "Optical leveler",
+    "Faster optical leveler",
+    "Diode-bridge character compressor",
+    "Stereo bus VCA compressor",
     "Transparent digital compressor",
     "Character compressor with saturation",
-    "British Class-A VCA, comp then limit",
+    "Class-A VCA, compression then limiting",
     "Drum character compressor",
     "Continuous VCA / FET channel compressor"};
 
@@ -69,26 +69,26 @@ enum class EqModel : int {
 inline constexpr int kEqModelCount = static_cast<int>(EqModel::Count);
 
 inline constexpr const char* kEqModelNames[] = {
-    "API 560", "Pultec EQP-1A", "SSL 4000 G", "Neve 1073",
-    "Maag EQ4", "Neve 88R", "API 550A", "Massive Passive",
-    "Focus EQ", "4K EQ"};
+    "Graphic 10", "Passive Program", "Console G", "Classic 3-Band",
+    "AIR EQ", "Console 4-Band", "Stepped 3-Band", "Parallel Passive",
+    "Channel EQ", "4K Console"};
 
 inline constexpr const char* kEqModelSources[] = {
     "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite",
     "EQ Suite", "EQ Suite", "EQ Suite", "EQ Suite",
-    "Suite Channel Focus", "Suite Channel"};
+    "Focus Channel", "Suite Channel"};
 
 inline constexpr const char* kEqModelNotes[] = {
     "10-band graphic EQ, proportional Q",
     "Passive boost/cut with transformer colour",
-    "4-band G-series console EQ with HPF/LPF",
+    "4-band console EQ with HPF/LPF",
     "3-band inductor EQ with HPF and transformer",
-    "5 fixed bands plus AIR BAND shelf",
+    "5 fixed bands plus air-band shelf",
     "4-band parametric with HPF/LPF",
     "3-band stepped proportional-Q EQ",
     "4-band parallel passive EQ with HPF/LPF",
-    "ISA-voiced 4-band EQ with Peak filter",
-    "Dusk console EQ, Brown / Black voicings"};
+    "Classic-voiced 4-band EQ with Peak filter",
+    "Console EQ with Brown / Black voicings"};
 
 enum class ColourModel : int {
   Valve = 0,
@@ -114,8 +114,8 @@ inline constexpr int kColourModelCount = static_cast<int>(ColourModel::Count);
 
 inline constexpr const char* kColourModelNames[] = {
     "Valve",  "Console",  "Bus",       "Tape",    "Transformer",
-    "Reel",   "Ember",    "DuTape",    "Tape Head", "Tube Driver",
-    "DaTube", "Fattener", "AC-1",      "Bloom",   "Density",
+    "Reel",   "Ember",    "Dual Tape", "Tape Sat", "Valve Drive",
+    "Tube Drive", "Fatten", "Console Ch", "Bloom", "Density",
     "Crush"};
 
 inline constexpr const char* kColourModelSources[] = {
@@ -134,7 +134,7 @@ inline constexpr const char* kColourModelNotes[] = {
     "One-knob mastering finish",
     "Tape machine with machine, speed and NR",
     "Tape saturation with trim and colour",
-    "Tube saturation with bias and boost",
+    "Valve saturation with bias and boost",
     "Tube saturation with bit/fold extras",
     "Soft clipper with colour and gain",
     "Console channel with compressor",

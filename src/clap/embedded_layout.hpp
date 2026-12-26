@@ -192,9 +192,9 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   const double rowGap = clampd(W * 0.014, 1.0, 2.5);
   const double sectionGap = clampd(W * 0.025, 2.0, 4.0);
   const double knobH = list ? clampd(W * 0.40, 30.0, 42.0)
-                            : clampd(W * 0.135, 34.0, 54.0);
+                            : clampd(W * 0.15, 46.0, 58.0);
   const double faderMin = clampd(W * 1.25, 80.0, 150.0);
-  const int cols = list ? 1 : 3;
+  const int cols = list ? 1 : (W < 215.0 ? 2 : 3);
   const double colGap = clampd(W * 0.012, 1.0, 2.5);
   const double cellW = (cw - colGap * (cols - 1)) / cols;
 
@@ -313,25 +313,18 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
          knob(P_GATE_RELEASE, "Release", 1), knob(P_GATE_HOLD, "Hold", 1)});
   endSection();
 
-  // 5. EQUALISER MODULE: picker, eq in, filters/mix and the picked EQ model.
+  // 5. EQUALISER MODULE: picker and the picked EQ model's own controls.
   section("EQUALISER", 2);
   pills({picker(P_EQ_TYPE, "EQ", 2)});
-  pills({pill(P_EQ_IN, "EQ In", 2), pill(P_DYN_POST, "Dyn Post", -1)});
   {
     std::vector<RowItem> k;
-    k.push_back(knob(P_HPF, "HPF", -1));
-    k.push_back(knob(P_LPF, "LPF", -1));
-    k.push_back(knob(P_EQ_MIX, "EQ Mix", -1));
     if (eq < 8) {
-      const ParamSpec* first = &kEqSpecs[static_cast<size_t>(kEqModelFirst[eq])];
       const int count = kEqModelControls[eq];
       for (int i = 0; i < count; ++i) {
-        k.push_back(knob(P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i),
-                         shortEqLabel(P_EQ_BASE +
-                                      static_cast<uint32_t>(kEqModelFirst[eq] + i)),
-                         2));
+        const uint32_t param =
+            P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i);
+        k.push_back(knob(param, shortEqLabel(param), 2));
       }
-      (void)first;
     } else {
       const int nBlocks = eq == 8 ? 7 : 5;
       for (int b = 0; b < nBlocks; ++b) {
@@ -345,7 +338,15 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   }
   endSection();
 
-  // 6. OUTPUT: dyn/mix pills, fader and meter bay.
+  // 6. FILTERS / ROUTING (end-strip controls, strip skin): HPF/LPF/EQ mix
+  //    have their own section instead of crowding the EQ module.
+  section("FILTERS / ROUTING", -1);
+  pills({pill(P_EQ_IN, "EQ In", -1), pill(P_DYN_POST, "Dyn Post", -1)});
+  knobs({knob(P_HPF, "HPF", -1), knob(P_LPF, "LPF", -1),
+         knob(P_EQ_MIX, "EQ Mix", -1)});
+  endSection();
+
+  // 7. OUTPUT: os/limit pills, fader and meter bay.
   {
     const double pad = L.pad;
     const double bodyTop = y;

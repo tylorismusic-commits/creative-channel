@@ -107,7 +107,46 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
 - Fixed unreadable pill text on the 2A and VCA compressor skins and the gate
   Hold legend.
 
+### Added — plugin header, presets, neutral module names, console EQ colours
+
+- New Comp Suite-style plugin header above the rack: power button drawn as
+  Comp Suite's blue power glyph in a dark socket, preset bar (`‹ name ›
+  SAVE`), `CREATIVE CHANNEL SUITE` wordmark and subtitle, and BUS/OS pills.
+  The old strip-internal header was removed and the strip starts directly
+  with FILTERS / ROUTING, giving the OUTPUT fader even more height.
+- Preset browser with 19 factory presets in Vocal, Drums, Bass, Guitars, Mix
+  Bus and Utility, each storing its COLOUR / COMP / EQ picks and all
+  parameters.  Edited states show `*`; `‹`/`›` step through presets.  `SAVE`
+  opens a name field in the header and writes a user preset to
+  `~/.config/creativechannel/presets`; user presets show under USER and can
+  be deleted with right-click.  Factory presets are validated by a test.
+- Module display names changed to neutral, non-trademarked names (pickers,
+  notes, host parameter labels and LV2 TTL): EQ — Graphic 10, Passive
+  Program, Console G, Classic 3-Band, AIR EQ, Console 4-Band, Stepped 3-Band,
+  Parallel Passive, Channel EQ, 4K Console; Comp — FET Blue, FET Black,
+  Opto 2, Opto 3, Diode, Bus VCA, Clean, Colour Comp, Red VCA, Drum Comp,
+  Channel Comp; Colour — Valve, Console, Bus, Tape, Transformer, Reel, Ember,
+  Dual Tape, Tape Sat, Valve Drive, Tube Drive, Fatten, Console Ch, Bloom,
+  Density, Crush.
+- Console G and 4K Console knobs now use the exact band colours of their
+  original plugins: Console G follows EQ Suite's accents (LF grey, LMF blue,
+  HMF green, HF pink, HPF/LPF near-white); 4K Console follows Suite Channel's
+  4K palette (LF amber — black in Black voicing — LMF blue, HMF green, HF red,
+  HPF/LPF grey).  Applied in both the editor and the embedded strip.
+
+### Fixed — MCP/TCP embedded strip
+
+- Section backgrounds and titles now scroll with their controls and all
+  content is clipped below the fixed header, so nothing slides under the
+  header or overlaps while scrolling.
+- HPF/LPF/EQ MIX moved out of the EQUALISER module into their own FILTERS /
+  ROUTING section (with EQ IN and DYN POST), removing the cramped labels.
+- Grid-mode knobs are taller with clear space between the tick ring and the
+  label; slots narrower than 215 px use two columns; pills take one per row
+  below 112 px.
+- Embedded header uses the same Comp Suite-style power glyph and opaque band.
+
 ### Still to do
 
-- Factory and user presets, LV2 presets and LV2 state.
-- Install script and preset content.
+- LV2 presets and LV2 state.
+- Install script and extra preset content.
