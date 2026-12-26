@@ -216,6 +216,42 @@ int main(int argc, char** argv) {
     }
     check(found >= 0, "Creative Channel Suite registers with Suite Control");
     check(sawParam, "peer slot is a strip with the 128-param prefix");
+    if (found >= 0) {
+      suite::peer::Segment* seg = observer.segment();
+      suite::peer::Slot& ps = seg->slot[found];
+      int eqType = -1;
+      for (uint32_t p = 0; p < 128; ++p) {
+        if ((ps.meta[p].flags & suite::peer::kMetaHidden) == 0 &&
+            std::strcmp(ps.meta[p].symbol, "eq_type") == 0) {
+          eqType = static_cast<int>(p);
+        }
+      }
+      check(ps.metaReady.load() > 0 && eqType >= 0 &&
+                ps.meta[eqType].labelCount == 10,
+            "packed peer metadata lists all 10 EQ models");
+      if (eqType >= 0) {
+        suite::peer::Client::writeRemote(ps, eqType, 1.0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(160));
+        int boost = -1;
+        for (uint32_t p = 0; p < 128; ++p) {
+          if ((ps.meta[p].flags & suite::peer::kMetaHidden) == 0 &&
+              std::strcmp(ps.meta[p].symbol, "pultec_low_boost") == 0) {
+            boost = static_cast<int>(p);
+          }
+        }
+        double eqNow = -1.0;
+        params->get_value(plugin, ccs::P_EQ_TYPE, &eqNow);
+        check(static_cast<int>(eqNow + 0.5) == 1,
+              "peer EQ model write selects Pultec");
+        check(boost >= 0, "peer metadata follows the active EQ model");
+        if (boost >= 0) {
+          suite::peer::Client::writeRemote(ps, boost, 7.0);
+          std::this_thread::sleep_for(std::chrono::milliseconds(160));
+          check(std::fabs(ps.param[boost].value.load() - 7.0) < 1e-6,
+                "packed peer write reaches the active model control");
+        }
+      }
+    }
   }
 
   std::vector<float> l(512), r(512), ol(512), orr(512);

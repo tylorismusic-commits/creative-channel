@@ -537,7 +537,7 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
       c.label = impl_->labelStore.back().c_str();
       const double off = small ? 16.0 : 34.0;
       const double halfW = small ? 24.0 : 37.0;
-      const double h = small ? 54.0 : 78.0;
+      const double h = small ? 54.0 : 72.0;
       c.r = {cx - halfW, cy - off, halfW * 2.0, h};
       impl_->cells.push_back(c);
     };
@@ -556,12 +556,12 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
     knob(P_C4C_RATIO, "RATIO", X(163), Y(98), false);
     knob(P_C4C_THRESHOLD, "THRESH", X(232), Y(158), false);
     knob(P_C4C_RELEASE, "RELEASE", X(163), Y(225), false);
-    button(P_C4C_REL, "REL", CellKind::Toggle, X(152) - 57, Y(166) - 17, 72,
+    button(P_C4C_REL, "REL", CellKind::Toggle, X(152) - 57, Y(158) - 17, 72,
            34);
     button(P_C4C_FAST, "FAST ATTK", CellKind::Toggle, X(232) - 15,
            Y(234) - 17, 78, 34);
-    button(P_COMP_IN, "IN", CellKind::Toggle, X(158) - 31, Y(312) - 21, 62,
-           42);
+    button(P_COMP_IN, "IN", CellKind::Toggle, X(158) - 28, Y(312) - 17, 56,
+           34);
     knob(P_GATE_RANGE, "RANGE", X(163), Y(421), false);
     knob(P_GATE_THRESHOLD, "THRESH", X(232), Y(488), false);
     knob(P_GATE_RELEASE, "RELEASE", X(163), Y(555), false);
@@ -942,7 +942,7 @@ void Panel::drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
       text(cr, impl_->font, (x0 + x1) * 0.5, y + 10.2, 8.2,
            rgb(0.08, 0.09, 0.09), txt, 0);
     };
-    bar(X(114), X(205), 271, "COMP");
+    bar(X(114), X(205), 281, "COMP");
     bar(X(114), X(205), 361, "GATE / EXP");
 
     const float gr = shared.compGrDb.load(std::memory_order_relaxed);
@@ -954,8 +954,8 @@ void Panel::drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
     const double x1 = X(208.5);
     const double x2 = X(234.0);
     const double lx = X(246.0);
-    const double y0 = Y(277.0);
-    const double dy = Y(302.0) - Y(277.0);
+    const double y0 = Y(286.0);
+    const double dy = Y(310.0) - Y(286.0);
     for (int i = 0; i < 5; ++i) {
       const double y = y0 + i * dy;
       const Rgb base = cols[i];
@@ -1488,8 +1488,8 @@ void Panel::drawC4cCell(cairo_t* cr, const Cell& c, const Shared& shared) {
     const bool lit = v > 0.5;
     if (c.param == P_COMP_IN) {
       drawSquare(c.r.x + 5, c.r.y + 4, c.r.w - 10, c.r.h - 8, lit);
-      text(cr, impl_->font, c.r.x + c.r.w * 0.5, c.r.y + c.r.h * 0.5 + 4.2,
-           12.0, rgb(0.08, 0.09, 0.09), "IN", 0);
+      text(cr, impl_->font, c.r.x + c.r.w * 0.5, c.r.y + c.r.h * 0.5 + 3.8,
+           11.0, rgb(0.08, 0.09, 0.09), "IN", 0);
     } else if (c.param == P_C4C_FAST || c.param == P_GATE_FAST) {
       drawSquare(c.r.x, c.r.y + 2, 30.0, 30.0, lit);
       text(cr, impl_->font, c.r.x + 36.0, c.r.y + 14.5, 7.4, ink, "FAST", 2);

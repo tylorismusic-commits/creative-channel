@@ -197,8 +197,11 @@ so module names such as Density and 76Blue stay legible on every skin.
 
 Inactive models' parameters are stored and automated but hidden in CLAP
 (`CLAP_PARAM_IS_HIDDEN`, rescanned on picker changes) and in the editor;
-LV2 exposes every port.  The Suite Control peer publishes the first 128
-parameters, which covers the whole contract and shared backbone.
+LV2 exposes every port.  The Suite Control peer uses the 128-slot v6 link to
+publish a packed view of the active controls (the visible contract/backbone
+controls plus the selected colour, compressor and EQ model controls, at most
+~80 parameters) together with ParamMeta and formatted readout text, so Suite
+Control can select any EQ model and edit the active model's controls.
 
 ## Model sources
 

@@ -2,6 +2,23 @@
 
 ## 0.1.0 — in development (2026-12-25)
 
+### Fixed — Channel 4 Comp spacing and Suite Control peer view
+
+- Channel 4 Comp face spacing: the REL button moved up clear of the
+  RELEASE knob label, the COMP bar moved down slightly so the release
+  time readout is no longer clipped, the IN button was made more compact,
+  and the LED ladder shifted to keep the reference layout balanced.
+- The Suite Control peer slot now publishes a packed view of the currently
+  visible controls (at most ~80 of the 245 parameters, always inside the
+  128-slot v6 limit), with full `ParamMeta`, owner-formatted readout text and
+  metadata republished whenever a colour, compressor or EQ model changes.
+  Suite Control can select all 10 EQ models (no more Brown/Black toggling
+  between model 0 and 1) and edit the active EQ model's bands for every
+  model, not only Dusk 4kE.
+- Host track identity is refreshed periodically through the CLAP main-thread
+  callback so later track info updates reach Suite Control.
+
+
 First slice of Creative Channel Suite, built against the pinned EQ Suite,
 Comp Suite, Focus, Patina and Suite Rack model sources.
 

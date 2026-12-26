@@ -33,6 +33,7 @@
 #include "dsp/engine.hpp"
 #include "params.hpp"
 #include "peer.hpp"
+#include "peer_view.hpp"
 #include "host_track.hpp"
 #include "state.hpp"
 #include "ui/geometry.hpp"
@@ -368,6 +369,7 @@ struct Plugin {
   std::atomic<bool> active{false};
   std::vector<float> monoRight;
   suite::peer::Client peer;
+  PeerView peerView;
   bool peerRegistered = false;
   std::thread peerThread;
   std::atomic<bool> peerRun{false};
@@ -773,21 +775,20 @@ bool pluginActivate(const clap_plugin_t* p, double sampleRate, uint32_t,
   }
   if (!s->peerRun.exchange(true)) {
     s->peerThread = std::thread([s] {
+      int trackTicks = 0;
       while (s->peerRun.load(std::memory_order_relaxed)) {
         if (s->peerRegistered) {
-          // Adopt remote writes before publishing so a stale value never
-          // overwrites a newer remote request.  Only the first 128
-          // parameters are part of the peer prefix.
-          for (uint32_t i = 0; i < kPeerPrefix; ++i) {
-            double v = 0.0;
-            if (s->peer.takeRemote(static_cast<int>(i), &v) &&
-                std::fabs(v - s->shared.get(i)) > 1e-12) {
-              s->shared.set(i, v);
+          if (++trackTicks >= 25) {
+            trackTicks = 0;
+            if (s->host && s->host->request_callback) {
+              s->host->request_callback(s->host);
             }
           }
-          for (uint32_t i = 0; i < kPeerPrefix; ++i) {
-            s->peer.publish(static_cast<int>(i), s->shared.get(i));
-          }
+          // Adopt remote writes before publishing so a stale value never
+          // overwrites a newer remote request.  The 128-slot v6 peer prefix
+          // carries the packed visible-control view (see peer_view.hpp).
+          s->peerView.adopt(s->peer, s->shared);
+          s->peerView.publish(s->peer, s->shared);
           s->peer.setBus(
               static_cast<uint32_t>(s->shared.get(P_BUS) + 0.5));
           s->peer.beat();
@@ -822,6 +823,7 @@ void pluginDeactivate(const clap_plugin_t* p) {
   if (s->peerRegistered) {
     s->peer.unregisterSlot();
     s->peerRegistered = false;
+    s->peerView.reset();
   }
 }
 
@@ -919,6 +921,10 @@ const void* pluginGetExtension(const clap_plugin_t*, const char* id) {
 
 void pluginOnMainThread(const clap_plugin_t* p) {
   Plugin* s = self(p);
+  s->hostTrack = suite::queryHostTrack(s->host);
+  if (s->peerRegistered) {
+    s->peer.setTrackIdentity(s->hostTrack.name, s->hostTrack.key);
+  }
   if (s->openUiQueued.exchange(false, std::memory_order_relaxed)) {
     openFloatingEditor(s);
   }
