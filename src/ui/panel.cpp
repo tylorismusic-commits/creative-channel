@@ -515,7 +515,9 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
     const double top = bodyTop + 18.0;
     const double rowH = (bodyBottom - top) / 10.0;
     for (int i = 0; i < 10; ++i) {
-      const uint32_t param = P_EQ_BASE + static_cast<uint32_t>(i);
+      // 500-series reference order: 16 kHz at the top, 31 Hz at the bottom.
+      const uint32_t param =
+          P_EQ_BASE + static_cast<uint32_t>(9 - i);
       Cell c;
       c.kind = CellKind::HFader;
       c.param = param;
@@ -773,6 +775,43 @@ void Panel::drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
   setRgb(cr, mixc(sk.bodyBottom, rgb(0, 0, 0), 0.55));
   cairo_set_line_width(cr, 1.2);
   cairo_stroke(cr);
+  // FET Blue: 500-series reference has a bright blue stripe across the top
+  // of the module behind the nameplate.
+  const bool blueBand = (bay == 1 && model == 0);
+  if (blueBand) {
+    cairo_save(cr);
+    roundRect(cr, box.x, box.y, box.w, box.h, 4.0);
+    cairo_clip(cr);
+    cairo_pattern_t* bp = cairo_pattern_create_linear(0, box.y, 0, box.y + 50.0);
+    cairo_pattern_add_color_stop_rgb(bp, 0.0, 0.19, 0.37, 0.84);
+    cairo_pattern_add_color_stop_rgb(bp, 1.0, 0.09, 0.21, 0.58);
+    cairo_rectangle(cr, box.x, box.y, box.w, 50.0);
+    cairo_set_source(cr, bp);
+    cairo_fill(cr);
+    cairo_pattern_destroy(bp);
+    cairo_restore(cr);
+  }
+  // Diode: PUMP-style cyan accent bus down the left edge with coloured dots.
+  if (bay == 1 && model == 4) {
+    const double lx = box.x + 6.5;
+    const double ly0 = box.y + 72.0;
+    const double ly1 = box.y + box.h - 36.0;
+    cairo_new_path(cr);
+    cairo_move_to(cr, lx, ly0);
+    cairo_line_to(cr, lx, ly1);
+    setRgb(cr, sk.accent, 0.75);
+    cairo_set_line_width(cr, 1.4);
+    cairo_stroke(cr);
+    const Rgb dotCols[4] = {rgb(0.30, 0.78, 0.38), rgb(0.92, 0.84, 0.20),
+                            rgb(0.96, 0.56, 0.16), rgb(0.88, 0.24, 0.18)};
+    for (int k = 0; k < 8; ++k) {
+      const double dy = ly0 + (ly1 - ly0) * (0.06 + 0.125 * k);
+      cairo_new_path(cr);
+      cairo_arc(cr, lx, dy, 2.2, 0, 2 * kPi);
+      setRgb(cr, dotCols[k % 4]);
+      cairo_fill(cr);
+    }
+  }
   // Top bevel highlight and inner shadow at the bottom.
   cairo_new_path(cr);
   cairo_move_to(cr, box.x + 5, box.y + 1.5);
@@ -808,7 +847,7 @@ void Panel::drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
   cairo_new_path(cr);
   cairo_move_to(cr, box.x + 8, box.y + 49.5);
   cairo_line_to(cr, box.x + box.w - 8, box.y + 49.5);
-  setRgb(cr, sk.legendDim, 0.4);
+  setRgb(cr, blueBand ? rgb(1, 1, 1) : sk.legendDim, blueBand ? 0.4 : 0.4);
   cairo_set_line_width(cr, 1.0);
   cairo_stroke(cr);
   cairo_new_path(cr);
@@ -836,10 +875,13 @@ void Panel::drawBayHeader(cairo_t* cr, int bay, const Rect& box,
   const char* note = bay == 0 ? kColourModelNotes[model]
                               : (bay == 1 ? kCompModelNotes[model]
                                           : kEqModelNotes[model]);
-  text(cr, impl_->font, box.x + 16, box.y + 19, 7.8, sk.legendDim, typeLine, 2);
+  const bool blueBand = (bay == 1 && model == 0);
+  const Rgb headDim = blueBand ? rgb(0.84, 0.90, 1.0) : sk.legendDim;
+  const Rgb headInk = blueBand ? rgb(1.0, 1.0, 1.0) : sk.legend;
+  text(cr, impl_->font, box.x + 16, box.y + 19, 7.8, headDim, typeLine, 2);
   cairo_set_font_face(cr, impl_->font);
   text(cr, impl_->font, box.x + 16, box.y + 38, box.w < 220 ? 15.0 : 17.0,
-       sk.legend, fitText(cr, name, box.w - 96).c_str(), 2);
+       headInk, fitText(cr, name, box.w - 96).c_str(), 2);
   cairo_set_font_face(cr, impl_->font);
   text(cr, impl_->font, box.x + box.w * 0.5, box.y + box.h - 10, 8.0,
        sk.legendDim, fitText(cr, note, box.w - 30).c_str(), 0);
@@ -849,13 +891,14 @@ void Panel::drawBayHeader(cairo_t* cr, int bay, const Rect& box,
   const bool open = state.openPicker == bay;
   cairo_new_path(cr);
   roundRect(cr, pill.x, pill.y, pill.w, pill.h, 5.0);
-  setRgb(cr, sk.btnOff);
+  setRgb(cr, blueBand ? rgb(0.06, 0.12, 0.30) : sk.btnOff);
   cairo_fill_preserve(cr);
-  setRgb(cr, open ? sk.accent : mixc(sk.btnOff, sk.legend, 0.35));
+  setRgb(cr, blueBand ? rgb(0.70, 0.82, 1.0)
+                      : (open ? sk.accent : mixc(sk.btnOff, sk.legend, 0.35)));
   cairo_set_line_width(cr, open ? 1.6 : 1.0);
   cairo_stroke(cr);
-  text(cr, impl_->font, pill.x + pill.w * 0.5, pill.y + 14.0, 8.4, sk.btnText,
-       "MODEL \u25BE", 0);
+  text(cr, impl_->font, pill.x + pill.w * 0.5, pill.y + 14.0, 8.4,
+       blueBand ? rgb(1, 1, 1) : sk.btnText, "MODEL \u25BE", 0);
 }
 
 void Panel::drawCaption(cairo_t* cr, const Caption& cap) {
@@ -1051,7 +1094,8 @@ void Panel::drawHFader(cairo_t* cr, const Cell& c, const Shared& shared) {
   text(cr, impl_->font, c.r.x + labelW - 6, cy + 3.2, 8.6, sk.legend,
        c.label ? c.label : "", 1);
   roundRect(cr, tx0, cy - 3.0, tx1 - tx0, 6.0, 3.0);
-  setRgb(cr, mixc(sk.bodyBottom, rgb(0, 0, 0), 0.55));
+  setRgb(cr, sk.lightFace ? mixc(sk.bodyBottom, rgb(0, 0, 0), 0.55)
+                          : mixc(sk.bodyTop, rgb(1, 1, 1), 0.15));
   cairo_fill(cr);
   // Scale marks: ends and 0 dB centre.
   for (double t : {0.0, 0.5, 1.0}) {

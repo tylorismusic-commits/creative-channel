@@ -318,17 +318,15 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
   pills({picker(P_EQ_TYPE, "EQ", 2)});
   {
     std::vector<RowItem> k;
-    if (eq < 8) {
-      const int count = kEqModelControls[eq];
-      for (int i = 0; i < count; ++i) {
-        const uint32_t param =
-            P_EQ_BASE + static_cast<uint32_t>(kEqModelFirst[eq] + i);
-        k.push_back(knob(param, shortEqLabel(param), 2));
-      }
-    } else {
-      const int nBlocks = eq == 8 ? 7 : 5;
-      for (int b = 0; b < nBlocks; ++b) {
-        const ui::BlockDef& blk = ui::kEqBlocks[eq][b];
+    // Same hardware-grouped blocks as the editor (console EQs HF-first, etc.).
+    for (int b = 0; b < 7 && ui::kEqBlocks[eq][b].title; ++b) {
+      const ui::BlockDef& blk = ui::kEqBlocks[eq][b];
+      if (eq == 0) {
+        // Graphic 10: 16 kHz at the top down to 31 Hz, like the editor.
+        for (int i = blk.n - 1; i >= 0; --i) {
+          k.push_back(knob(blk.p[i], shortEqLabel(blk.p[i]), 2));
+        }
+      } else {
         for (int i = 0; i < blk.n; ++i) {
           k.push_back(knob(blk.p[i], shortEqLabel(blk.p[i]), 2));
         }

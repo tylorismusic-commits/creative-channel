@@ -146,6 +146,26 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
   below 112 px.
 - Embedded header uses the same Comp Suite-style power glyph and opaque band.
 
+### Changed — 500-series reference styling and console EQ order
+
+- SSL-family EQs are no longer upside down: Console G and 4K Console now
+  stack FILTERS/voicing at the top, then HF, HMF, LMF and LF at the bottom
+  (matching the console strips and the SSL 500-series module reference).
+- Graphic 10: black face, blue legends, silver horizontal sliders with a red
+  centre stripe, 16 kHz at the top down to 31 Hz at the bottom.
+- Passive Program: muted steel-blue face, cream legends, black knobs with
+  white pointers, HIGH section above LOW.
+- AIR EQ: bright blue face, white legends, band-coloured knobs in hardware
+  order (AIR BAND, AIR GAIN yellow, 2.5 kHz orange, 650 Hz red, 160 Hz green,
+  40 Hz steel blue, SUB black).
+- Stepped 3-Band: black face, blue legends, white caps with blue rings,
+  HIGH top -> MID -> LOW -> band-pass.
+- FET Blue: bright blue top stripe behind the nameplate over the silver face.
+- Diode: black face, white legends, black knobs with white pointers, cyan
+  accent bus with coloured dots and cyan buttons (PUMP-style reference).
+- Embedded MCP/TCP EQUALISER now uses the same block order as the editor for
+  every EQ model (including HF-first console EQs and the AIR EQ order).
+
 ### Still to do
 
 - LV2 presets and LV2 state.

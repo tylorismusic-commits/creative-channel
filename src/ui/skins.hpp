@@ -154,12 +154,13 @@ inline constexpr Skin kCompSkins[11] = {
      rgb(0.45, 0.47, 0.50), rgb(0.04, 0.04, 0.04), rgb(0.07, 0.07, 0.07),
      rgb(0.93, 0.93, 0.93), rgb(0.90, 0.90, 0.90), rgb(0.05, 0.05, 0.05),
      rgb(0.40, 0.40, 0.40), false},
-    // 4 Xpress
-    {rgb(0.12, 0.12, 0.12), rgb(0.06, 0.06, 0.06), rgb(0.94, 0.94, 0.94),
-     rgb(0.58, 0.58, 0.58), rgb(0.62, 0.45, 0.22), rgb(0.78, 0.80, 0.83),
-     rgb(0.38, 0.40, 0.43), rgb(0.05, 0.05, 0.05), rgb(0.08, 0.08, 0.08),
-     rgb(0.95, 0.95, 0.95), rgb(0.92, 0.92, 0.92), rgb(0.05, 0.05, 0.05),
-     rgb(0.40, 0.40, 0.40), false},
+    // 4 Diode — 500-series PUMP-style reference: black face, white legends,
+    // black knobs with white pointers, cyan/teal accent and buttons.
+    {rgb(0.11, 0.115, 0.125), rgb(0.04, 0.045, 0.052), rgb(0.95, 0.96, 0.97),
+     rgb(0.68, 0.78, 0.82), rgb(0.22, 0.78, 0.86), rgb(0.11, 0.12, 0.13),
+     rgb(0.30, 0.33, 0.35), rgb(0.96, 0.97, 0.97), rgb(0.065, 0.075, 0.085),
+     rgb(0.20, 0.77, 0.85), rgb(0.96, 0.97, 0.97), rgb(0.03, 0.08, 0.09),
+     rgb(0.24, 0.26, 0.29), false},
     // 5 VCA — Comp Suite (blue LED)
     {rgb(0.18, 0.20, 0.24), rgb(0.11, 0.12, 0.15), rgb(0.84, 0.87, 0.91),
      rgb(0.49, 0.53, 0.58), rgb(0.35, 0.72, 1.0), rgb(0.18, 0.56, 0.88),
@@ -198,18 +199,20 @@ inline constexpr Skin kCompSkins[11] = {
      rgb(0.62, 0.64, 0.68), false}};
 
 inline constexpr Skin kEqSkins[10] = {
-    // 0 API 560 — EQ Suite (brushed silver graphic, red tips, blue switches)
-    {rgb(0.80, 0.81, 0.80), rgb(0.64, 0.65, 0.64), rgb(0.07, 0.08, 0.09),
-     rgb(0.28, 0.30, 0.32), rgb(0.78, 0.20, 0.15), rgb(0.22, 0.24, 0.26),
-     rgb(0.18, 0.42, 0.68), rgb(0.95, 0.95, 0.93), rgb(0.09, 0.10, 0.11),
-     rgb(0.18, 0.42, 0.68), rgb(0.95, 0.95, 0.93), rgb(0.98, 0.98, 0.98),
-     rgb(0.52, 0.54, 0.56), true},
-    // 1 Pultec EQP-1A — deep blue-grey, cream legends, black knobs
-    {rgb(0.16, 0.21, 0.27), rgb(0.09, 0.13, 0.18), rgb(0.95, 0.92, 0.82),
-     rgb(0.72, 0.72, 0.66), rgb(0.82, 0.64, 0.24), rgb(0.11, 0.12, 0.14),
-     rgb(0.60, 0.62, 0.65), rgb(0.95, 0.92, 0.82), rgb(0.10, 0.13, 0.17),
-     rgb(0.20, 0.36, 0.52), rgb(0.90, 0.91, 0.90), rgb(0.98, 0.95, 0.86),
-     rgb(0.58, 0.57, 0.52), false},
+    // 0 Graphic 10 — 500-series reference: black face, blue legends, silver
+    // horizontal fader caps (red centre stripe), blue pills.
+    {rgb(0.10, 0.10, 0.115), rgb(0.035, 0.035, 0.045), rgb(0.86, 0.90, 0.96),
+     rgb(0.36, 0.58, 0.88), rgb(0.82, 0.20, 0.16), rgb(0.86, 0.88, 0.90),
+     rgb(0.25, 0.27, 0.30), rgb(0.12, 0.13, 0.15), rgb(0.10, 0.11, 0.13),
+     rgb(0.24, 0.46, 0.82), rgb(0.85, 0.90, 0.96), rgb(0.98, 0.98, 1.0),
+     rgb(0.32, 0.34, 0.37), false},
+    // 1 Passive Program — 500-series reference: muted steel blue face, cream
+    // legends, black knurled-style knobs with white pointers.
+    {rgb(0.44, 0.58, 0.72), rgb(0.29, 0.41, 0.55), rgb(0.96, 0.95, 0.90),
+     rgb(0.80, 0.84, 0.88), rgb(0.92, 0.36, 0.30), rgb(0.10, 0.11, 0.13),
+     rgb(0.45, 0.50, 0.56), rgb(0.95, 0.95, 0.92), rgb(0.16, 0.22, 0.30),
+     rgb(0.25, 0.42, 0.60), rgb(0.94, 0.94, 0.92), rgb(0.98, 0.97, 0.92),
+     rgb(0.60, 0.66, 0.72), false},
     // 2 SSL 4000 G — charcoal console, colour-coded bands, blue switches
     {rgb(0.17, 0.18, 0.20), rgb(0.09, 0.10, 0.12), rgb(0.92, 0.93, 0.95),
      rgb(0.62, 0.65, 0.69), rgb(0.18, 0.44, 0.78), rgb(0.16, 0.18, 0.21),
@@ -222,24 +225,26 @@ inline constexpr Skin kEqSkins[10] = {
      rgb(0.42, 0.10, 0.08), rgb(0.96, 0.92, 0.82), rgb(0.13, 0.14, 0.17),
      rgb(0.20, 0.44, 0.70), rgb(0.90, 0.91, 0.90), rgb(0.98, 0.95, 0.86),
      rgb(0.56, 0.54, 0.48), false},
-    // 4 Maag EQ4 — dark slate, black knobs, gold AIR gain
-    {rgb(0.14, 0.15, 0.17), rgb(0.075, 0.08, 0.095), rgb(0.94, 0.94, 0.92),
-     rgb(0.64, 0.66, 0.69), rgb(0.93, 0.73, 0.25), rgb(0.15, 0.16, 0.18),
-     rgb(0.56, 0.44, 0.16), rgb(0.90, 0.90, 0.88), rgb(0.10, 0.11, 0.12),
-     rgb(0.56, 0.44, 0.16), rgb(0.90, 0.90, 0.88), rgb(1.0, 0.96, 0.84),
-     rgb(0.45, 0.47, 0.50), false},
+    // 4 AIR EQ — 500-series reference: bright blue face, white legends,
+    // band-coloured knobs (colours applied per control in eqKnobOverride).
+    {rgb(0.17, 0.43, 0.80), rgb(0.10, 0.29, 0.60), rgb(0.97, 0.98, 1.0),
+     rgb(0.82, 0.90, 0.99), rgb(0.98, 0.78, 0.20), rgb(0.90, 0.92, 0.95),
+     rgb(0.16, 0.24, 0.38), rgb(0.97, 0.98, 1.0), rgb(0.09, 0.11, 0.15),
+     rgb(0.10, 0.16, 0.28), rgb(0.95, 0.97, 1.0), rgb(0.98, 0.98, 1.0),
+     rgb(0.56, 0.68, 0.84), false},
     // 5 Neve 88R — dark blue-grey, cream legends, black knobs
     {rgb(0.13, 0.16, 0.20), rgb(0.065, 0.08, 0.10), rgb(0.92, 0.91, 0.87),
      rgb(0.62, 0.65, 0.69), rgb(0.24, 0.62, 0.44), rgb(0.10, 0.11, 0.12),
      rgb(0.32, 0.34, 0.37), rgb(0.95, 0.94, 0.90), rgb(0.13, 0.14, 0.17),
      rgb(0.20, 0.45, 0.66), rgb(0.90, 0.90, 0.88), rgb(1.0, 0.96, 0.86),
      rgb(0.45, 0.47, 0.50), false},
-    // 6 API 550A — silver face, black stepped knobs, red accents
-    {rgb(0.80, 0.81, 0.79), rgb(0.64, 0.65, 0.64), rgb(0.07, 0.08, 0.09),
-     rgb(0.28, 0.30, 0.32), rgb(0.72, 0.20, 0.16), rgb(0.10, 0.11, 0.12),
-     rgb(0.72, 0.20, 0.16), rgb(0.95, 0.94, 0.90), rgb(0.22, 0.24, 0.26),
-     rgb(0.72, 0.20, 0.16), rgb(0.93, 0.94, 0.95), rgb(0.98, 0.98, 0.98),
-     rgb(0.52, 0.54, 0.56), true},
+    // 6 Stepped 3-Band — 500-series reference: black face, blue legends,
+    // white pointer knobs with blue rings, blue switches.
+    {rgb(0.09, 0.09, 0.10), rgb(0.035, 0.035, 0.045), rgb(0.92, 0.95, 1.0),
+     rgb(0.42, 0.62, 0.92), rgb(0.22, 0.44, 0.80), rgb(0.93, 0.94, 0.96),
+     rgb(0.20, 0.42, 0.78), rgb(0.24, 0.46, 0.82), rgb(0.10, 0.11, 0.13),
+     rgb(0.22, 0.44, 0.80), rgb(0.90, 0.93, 0.98), rgb(0.98, 0.98, 1.0),
+     rgb(0.34, 0.36, 0.40), false},
     // 7 Massive Passive — champagne face, black knobs, green/red LEDs
     {rgb(0.78, 0.72, 0.59), rgb(0.60, 0.54, 0.43), rgb(0.11, 0.09, 0.07),
      rgb(0.34, 0.30, 0.24), rgb(0.24, 0.56, 0.34), rgb(0.11, 0.10, 0.09),
@@ -306,6 +311,39 @@ inline bool eqKnobOverride(int eqModel, uint32_t param, bool black4k,
     *edge = mixc(c, rgb(0, 0, 0), 0.35);
     *ind = luminance(c) > 0.56 ? rgb(0.08, 0.09, 0.10)
                                : rgb(0.96, 0.96, 0.94);
+    return true;
+  }
+  if (eqModel == 4) {
+    // AIR EQ (500-series Maag-style reference): coloured band knobs.
+    struct P { Rgb cap, edge, ind; };
+    const P airBand{rgb(0.10, 0.30, 0.66), rgb(0.04, 0.14, 0.36),
+                    rgb(0.95, 0.97, 1.0)};
+    const P airGain{rgb(0.94, 0.83, 0.20), rgb(0.48, 0.40, 0.06),
+                    rgb(0.12, 0.10, 0.03)};
+    const P b2500{rgb(0.94, 0.44, 0.13), rgb(0.46, 0.18, 0.04),
+                  rgb(0.12, 0.07, 0.02)};
+    const P b650{rgb(0.84, 0.16, 0.14), rgb(0.40, 0.05, 0.05),
+                 rgb(0.98, 0.92, 0.90)};
+    const P b160{rgb(0.15, 0.56, 0.24), rgb(0.04, 0.24, 0.08),
+                 rgb(0.92, 1.0, 0.92)};
+    const P b40{rgb(0.32, 0.54, 0.76), rgb(0.12, 0.24, 0.40),
+                rgb(0.95, 0.97, 1.0)};
+    const P sub{rgb(0.08, 0.085, 0.10), rgb(0.28, 0.30, 0.34),
+                rgb(0.94, 0.95, 0.97)};
+    const P* p = nullptr;
+    switch (param) {
+      case P_EQ_BASE + 48: p = &airBand; break;
+      case P_EQ_BASE + 47: p = &airGain; break;
+      case P_EQ_BASE + 46: p = &b2500; break;
+      case P_EQ_BASE + 45: p = &b650; break;
+      case P_EQ_BASE + 44: p = &b160; break;
+      case P_EQ_BASE + 43: p = &b40; break;
+      case P_EQ_BASE + 42: p = &sub; break;
+      default: return false;
+    }
+    *cap = p->cap;
+    *edge = p->edge;
+    *ind = p->ind;
     return true;
   }
   if (eqModel == 9) {
@@ -512,34 +550,38 @@ inline constexpr BlockDef kEqBlocks[10][7] = {
     {blk("GRAPHIC EQUALISER", 10, CCS_EQP(0), CCS_EQP(1), CCS_EQP(2),
          CCS_EQP(3), CCS_EQP(4), CCS_EQP(5), CCS_EQP(6), CCS_EQP(7),
          CCS_EQP(8), CCS_EQP(9))},
-    // Pultec EQP-1A
-    {blk("LOW FREQUENCY", 3, CCS_EQP(10), CCS_EQP(11), CCS_EQP(12)),
-     blk("HIGH FREQUENCY", 5, CCS_EQP(13), CCS_EQP(14), CCS_EQP(15),
-         CCS_EQP(16), CCS_EQP(17))},
-    // SSL 4000 G
-    {blk("LF", 3, CCS_EQP(18), CCS_EQP(19), CCS_EQP(20)),
-     blk("LMF", 4, CCS_EQP(21), CCS_EQP(22), CCS_EQP(23), CCS_EQP(24)),
-     blk("HMF", 4, CCS_EQP(25), CCS_EQP(26), CCS_EQP(27), CCS_EQP(28)),
+    // Pultec EQP-1A (high section above low section, as on the hardware)
+    {blk("HIGH FREQUENCY", 5, CCS_EQP(13), CCS_EQP(14), CCS_EQP(15),
+         CCS_EQP(16), CCS_EQP(17)),
+     blk("LOW FREQUENCY", 3, CCS_EQP(10), CCS_EQP(11), CCS_EQP(12))},
+    // SSL 4000 G — console order: filters at the top, then HF, HMF, LMF,
+    // LF at the bottom.
+    {blk("FILTERS", 2, CCS_EQP(32), CCS_EQP(33)),
      blk("HF", 3, CCS_EQP(29), CCS_EQP(30), CCS_EQP(31)),
-     blk("FILTERS", 2, CCS_EQP(32), CCS_EQP(33))},
+     blk("HMF", 4, CCS_EQP(25), CCS_EQP(26), CCS_EQP(27), CCS_EQP(28)),
+     blk("LMF", 4, CCS_EQP(21), CCS_EQP(22), CCS_EQP(23), CCS_EQP(24)),
+     blk("LF", 3, CCS_EQP(18), CCS_EQP(19), CCS_EQP(20))},
     // Neve 1073
     {blk("INPUT", 3, CCS_EQP(34), CCS_EQP(40), CCS_EQP(41)),
      blk("EQUALISER", 5, CCS_EQP(35), CCS_EQP(36), CCS_EQP(37), CCS_EQP(38),
          CCS_EQP(39))},
-    // Maag EQ4
-    {blk("FIXED BANDS", 5, CCS_EQP(42), CCS_EQP(43), CCS_EQP(44), CCS_EQP(45),
-         CCS_EQP(46)),
-     blk("AIR BAND", 2, CCS_EQP(47), CCS_EQP(48))},
+    // AIR EQ — vertical reference order: AIR BAND at the top, then 2.5 kHz,
+    // 650 Hz, 160 Hz, 40 Hz and SUB at the bottom.
+    {blk("AIR BAND", 2, CCS_EQP(48), CCS_EQP(47)),
+     blk("2.5 kHz  /  650 Hz", 2, CCS_EQP(46), CCS_EQP(45)),
+     blk("160 Hz  /  40 Hz", 2, CCS_EQP(44), CCS_EQP(43)),
+     blk("SUB", 2, CCS_EQP(42))},
     // Neve 88R
     {blk("FILTERS", 2, CCS_EQP(49), CCS_EQP(50)),
      blk("LF", 4, CCS_EQP(51), CCS_EQP(52), CCS_EQP(53), CCS_EQP(54)),
      blk("LMF", 3, CCS_EQP(55), CCS_EQP(56), CCS_EQP(57)),
      blk("HMF", 3, CCS_EQP(58), CCS_EQP(59), CCS_EQP(60)),
      blk("HF", 4, CCS_EQP(61), CCS_EQP(62), CCS_EQP(63), CCS_EQP(64))},
-    // API 550A
-    {blk("LOW", 3, CCS_EQP(65), CCS_EQP(66), CCS_EQP(67)),
+    // Stepped 3-Band — vertical reference order: HIGH at the top, then MID,
+    // LOW at the bottom, filter switch below.
+    {blk("HIGH", 3, CCS_EQP(70), CCS_EQP(71), CCS_EQP(72)),
      blk("MID", 2, CCS_EQP(68), CCS_EQP(69)),
-     blk("HIGH", 3, CCS_EQP(70), CCS_EQP(71), CCS_EQP(72)),
+     blk("LOW", 3, CCS_EQP(65), CCS_EQP(66), CCS_EQP(67)),
      blk("", 1, CCS_EQP(73))},
     // Massive Passive
     {blk("BAND 1", 5, CCS_EQP(74), CCS_EQP(75), CCS_EQP(76), CCS_EQP(77),
@@ -562,12 +604,13 @@ inline constexpr BlockDef kEqBlocks[10][7] = {
      blk("PEAK", 4, P_FEQ_PEAK_GAIN, P_FEQ_PEAK_FREQ, P_FEQ_PEAK_IN,
          P_FEQ_PEAK_X10),
      blk("FILTERS", 4, P_FEQ_HPF, P_FEQ_LPF, P_FEQ_HPF_X3, P_FEQ_LPF_DIV3)},
-    // 4K EQ (bands reuse the reserved contract slots)
+    // 4K Console — console order: voicing/filters at the top, then HF, HMF,
+    // LMF and LF at the bottom.
     {blk("CONSOLE", 3, P_4K_TYPE, P_4K_HPF, P_4K_LPF),
-     blk("LF", 3, P_RES_LF_FREQ, P_RES_LF_GAIN, P_RES_LF_BELL),
-     blk("LMF", 3, P_RES_LM_FREQ, P_RES_LM_GAIN, P_RES_LM_Q),
+     blk("HF", 3, P_RES_HF_FREQ, P_RES_HF_GAIN, P_RES_HF_BELL),
      blk("HMF", 3, P_RES_HM_FREQ, P_RES_HM_GAIN, P_RES_HM_Q),
-     blk("HF", 3, P_RES_HF_FREQ, P_RES_HF_GAIN, P_RES_HF_BELL)}};
+     blk("LMF", 3, P_RES_LM_FREQ, P_RES_LM_GAIN, P_RES_LM_Q),
+     blk("LF", 3, P_RES_LF_FREQ, P_RES_LF_GAIN, P_RES_LF_BELL)}};
 
 #undef CCS_EQP
 

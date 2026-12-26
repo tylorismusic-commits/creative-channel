@@ -89,6 +89,10 @@ it. The `‹` / `›` arrows step through factory and user presets.
 
 ![Creative Channel Suite with 4K Console, Bus VCA and Console colour](docs/creative-channel-4k.png)
 
+![Creative Channel Suite with AIR EQ](docs/creative-channel-air.png)
+
+![Creative Channel Suite with Diode (PUMP-style) and Stepped 3-Band](docs/creative-channel-diode.png)
+
 ![Preset browser](docs/creative-channel-presets.png)
 
 ![Model picker sheet](docs/creative-channel-picker.png)
@@ -111,8 +115,25 @@ end**, 1128x760 at 1.0x:
   **4K Console** shows Suite Channel's 4K palette (LF amber, LMF blue, HMF
   green, HF red, HPF/LPF grey; the LF knob turns black in Black voicing).
   Bay knobs use the source panels' tick-ring, dark-skirt and coloured-cap
-  construction, and API 560 / Graphic 10 has ten horizontal red-capped band
-  sliders with dB readouts.
+  construction.  Several modules follow 500-series hardware references in
+  vertical control order and colour scheme (not exact clones):
+  - **Graphic 10** — black face, blue legends, silver horizontal sliders with
+    a red centre stripe, 16 kHz at the top down to 31 Hz at the bottom.
+  - **Passive Program** — muted steel-blue face, cream legends, black knobs
+    with white pointers, high-frequency section above the low section.
+  - **AIR EQ** — bright blue face, white legends, colour-coded knobs in
+    hardware order: AIR BAND, AIR GAIN (yellow), 2.5 kHz (orange), 650 Hz
+    (red), 160 Hz (green), 40 Hz (steel blue), SUB (black).
+  - **Stepped 3-Band** — black face, blue legends, white caps with blue
+    rings, HIGH at the top then MID, LOW and the band-pass switch.
+  - **Console G and 4K Console** — vertical console order: filters/voicing at
+    the top, then HIGH, HMF, LMF and LOW at the bottom, with the original
+    plugins' band knob colours.
+  - **FET Blue** — brushed-silver face with the bright blue top stripe
+    behind the nameplate.
+  - **Diode** — black face, white legends, black knobs with white pointers,
+    cyan accent bus with coloured dots, cyan buttons (PUMP-style 500-series
+    layout and palette).
 - **The end strip** is drawn in Suite Channel's faceplate language: charcoal
   gradient plate with corner screws, translucent black sections with legend-
   colour titles and underlines, tick-ring knobs with dark skirts and

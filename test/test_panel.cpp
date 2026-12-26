@@ -49,8 +49,9 @@ int main(int argc, char** argv) {
   // --- API 560 (default EQ): horizontal band sliders --------------------
   const uint32_t band500 = P_EQ_BASE + 4;
   const double bandBefore = s.get(band500);
-  CHECK(panel.mouseDown(s, state, 668.0, 405.0, 1), "grab 500 Hz band");
-  CHECK(panel.mouseMove(s, state, 760.0, 405.0), "drag 500 Hz band");
+  // Graphic 10 is HF-first: 500 Hz sits in row 5 (16K, 8K, 4K, 2K, 1K, 500).
+  CHECK(panel.mouseDown(s, state, 668.0, 456.0, 1), "grab 500 Hz band");
+  CHECK(panel.mouseMove(s, state, 760.0, 456.0), "drag 500 Hz band");
   CHECK(panel.mouseUp(state), "release 500 Hz band");
   CHECK(s.get(band500) > bandBefore + 1.0, "500 Hz band gain increased");
 
@@ -132,7 +133,7 @@ int main(int argc, char** argv) {
   panel.draw(cr, s, state);
   const uint32_t lfGain = P_EQ_BASE + kEqModelFirst[6] + 1;
   const double before = s.get(lfGain);
-  CHECK(panel.mouseDown(s, state, 670.0, 240.0, 1), "click 550A LF Gain");
+  CHECK(panel.mouseDown(s, state, 670.0, 460.0, 1), "click 550A LF Gain");
   CHECK(std::fabs(s.get(lfGain) - before) > 0.001,
         "stepped 3-band control changed");
 
