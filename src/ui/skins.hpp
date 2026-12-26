@@ -129,7 +129,7 @@ inline constexpr Skin kColourSkins[16] = {
      rgb(0.94, 0.86, 0.72), rgb(0.10, 0.05, 0.03), rgb(0.14, 0.07, 0.04),
      rgb(0.37, 0.20, 0.11), false}};
 
-inline constexpr Skin kCompSkins[11] = {
+inline constexpr Skin kCompSkins[12] = {
     // 0 76Blue — Comp Suite (brushed silver, blue-stripe meter block)
     {rgb(0.85, 0.87, 0.89), rgb(0.70, 0.73, 0.76), rgb(0.08, 0.08, 0.08),
      rgb(0.25, 0.25, 0.25), rgb(0.18, 0.42, 0.62), rgb(0.82, 0.84, 0.87),
@@ -196,7 +196,15 @@ inline constexpr Skin kCompSkins[11] = {
      rgb(0.78, 0.80, 0.86), rgb(0.94, 0.72, 0.22), rgb(0.93, 0.77, 0.28),
      rgb(0.46, 0.34, 0.08), rgb(0.14, 0.10, 0.03), rgb(0.12, 0.15, 0.24),
      rgb(0.86, 0.24, 0.16), rgb(0.92, 0.91, 0.86), rgb(1.0, 0.96, 0.90),
-     rgb(0.62, 0.64, 0.68), false}};
+     rgb(0.62, 0.64, 0.68), false},
+    // 11 Channel 4 Comp — 500-series console channel dynamics reference: dark
+    // charcoal face, white legends, grey metal knobs with white pointers,
+    // light grey square buttons with dark text.
+    {rgb(0.245, 0.25, 0.26), rgb(0.14, 0.145, 0.155), rgb(0.95, 0.96, 0.97),
+     rgb(0.76, 0.79, 0.82), rgb(0.86, 0.88, 0.90), rgb(0.60, 0.63, 0.66),
+     rgb(0.24, 0.26, 0.28), rgb(0.97, 0.97, 0.97), rgb(0.56, 0.58, 0.61),
+     rgb(0.88, 0.90, 0.92), rgb(0.08, 0.09, 0.10), rgb(0.05, 0.06, 0.07),
+     rgb(0.36, 0.38, 0.40), false}};
 
 inline constexpr Skin kEqSkins[10] = {
     // 0 Graphic 10 — 500-series reference: black face, blue legends, silver
@@ -478,7 +486,7 @@ inline constexpr BlockDef kColourBlocks[16][4] = {
     {blk("CRUSH", 2, P_COLOR_AMOUNT, P_COL_CRUSH_RATE),
      blk("TONE / MIX", 2, P_COL_CRUSH_TONE, P_COL_CRUSH_MIX)}};
 
-inline constexpr BlockDef kCompBlocks[11][5] = {
+inline constexpr BlockDef kCompBlocks[12][5] = {
     // 76Blue / 76Black
     {blk("INPUT / TIMING", 4, P_COMP_INPUT, P_COMP_RATIO, P_COMP_ATTACK,
          P_COMP_RELEASE),
@@ -541,7 +549,12 @@ inline constexpr BlockDef kCompBlocks[11][5] = {
     {blk("CHANNEL COMPRESSOR", 4, P_COMP_THRESHOLD, P_COMP_RATIO, P_COMP_ATTACK,
          P_COMP_RELEASE),
      blk("MAKEUP / VOICE", 3, P_COMP_MAKEUP, P_COMP_FAST, P_COMP_TYPE),
-     blk("", 2, P_COMP_AUTO)}};
+     blk("", 2, P_COMP_AUTO)},
+    // Channel 4 Comp — reference layout: RATIO / THRESH, RELEASE / FAST ATK,
+    // REL / COMP IN, with the GR LED column drawn beside the knobs.
+    {blk("COMPRESSOR", 2, P_C4C_RATIO, P_C4C_THRESHOLD),
+     blk("", 2, P_C4C_RELEASE, P_C4C_FAST),
+     blk("", 2, P_C4C_REL, P_COMP_IN)}};
 
 #define CCS_EQP(i) (P_EQ_BASE + static_cast<uint32_t>(i))
 
@@ -629,6 +642,7 @@ inline constexpr BlockDef kColourDeEssBlock =
 inline constexpr BlockDef kCompGateBlock =
     blk("GATE", 4, P_GATE_THRESHOLD, P_GATE_RANGE, P_GATE_RELEASE, P_GATE_HOLD,
         P_GATE_IN, P_GATE_FAST, P_GATE_MODE);
+inline constexpr BlockDef kCompInBlock = blk("", 3, P_COMP_IN);
 
 inline const char* bayControlLabel(int bay, int model, uint32_t param) {
   if (bay == 0) {

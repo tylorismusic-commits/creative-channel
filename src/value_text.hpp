@@ -406,6 +406,24 @@ inline std::string formatParamValue(const Shared& s, uint32_t id,
                  ? "Off"
                  : fmtHz(suite::focusLpfHz(static_cast<float>(value),
                                            s.get(P_FEQ_LPF_DIV3) > 0.5));
+    case P_C4C_RATIO: {
+      const double sl = std::clamp(value, 0.0, 1.0);
+      if (sl >= 0.985) return "\u221e:1";
+      std::snprintf(buf, sizeof(buf), "%.1f:1", 1.0 / (1.0 - sl));
+      return buf;
+    }
+    case P_C4C_THRESHOLD:
+      std::snprintf(buf, sizeof(buf), "%+.1f dB", 4.0 - 30.0 * value);
+      return buf;
+    case P_C4C_RELEASE: {
+      const double ms = 100.0 * std::pow(40.0, std::clamp(value, 0.0, 1.0));
+      if (ms < 1000.0) {
+        std::snprintf(buf, sizeof(buf), "%.0f ms", ms);
+      } else {
+        std::snprintf(buf, sizeof(buf), "%.2f s", ms / 1000.0);
+      }
+      return buf;
+    }
     default:
       break;
   }
@@ -555,6 +573,39 @@ inline bool parseParamValue(const Shared& s, uint32_t id,
     *value = snapParamValue(id, std::clamp(v, 0.0f, 1.0f));
     return true;
   }
+  // Channel 4 Comp typed entry.
+  if (id == P_C4C_RATIO) {
+    if (low == "inf" || low == "infinity" || low == "\u221e" || low == "max") {
+      *value = 1.0;
+      return true;
+    }
+    std::string numPart = low;
+    const size_t colon = numPart.find(':');
+    if (colon != std::string::npos) numPart = numPart.substr(0, colon);
+    float r = 0.0f;
+    if (!parseNumber(numPart, &r) || r < 1.0f) return false;
+    *value = snapParamValue(id, r >= 100.0f ? 1.0f : (1.0f - 1.0f / r));
+    return true;
+  }
+  if (id == P_C4C_THRESHOLD) {
+    char* end = nullptr;
+    const float db = std::strtof(low.c_str(), &end);
+    if (end == low.c_str()) return false;
+    *value = snapParamValue(id, std::clamp((4.0f - db) / 30.0f, 0.0f, 1.0f));
+    return true;
+  }
+  if (id == P_C4C_RELEASE) {
+    char* end = nullptr;
+    const float v = std::strtof(low.c_str(), &end);
+    if (end == low.c_str()) return false;
+    const bool seconds = low.find(" s") != std::string::npos ||
+                         low.find("sec") != std::string::npos;
+    const float ms = seconds ? v * 1000.0f : v;
+    const float x = std::log(std::max(ms, 100.0f) / 100.0f) / std::log(40.0f);
+    *value = snapParamValue(id, std::clamp(x, 0.0f, 1.0f));
+    return true;
+  }
+
   // dB-like normalised parameters.
   const bool hasDb = low.find("db") != std::string::npos;
   if (hasDb && (id == P_RES_LF_GAIN || id == P_RES_LM_GAIN ||

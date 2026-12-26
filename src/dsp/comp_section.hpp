@@ -16,6 +16,8 @@
 
 #include <hdsp/hdsp.hpp>
 
+#include <hdsp/modules/channel4comp.hpp>
+
 #include "../../third_party/suite-pool/comp/engine.hpp"
 #include "../../third_party/suite-pool/focus/controls.hpp"
 #include "../params.hpp"
@@ -36,6 +38,7 @@ public:
       engines_[i].prepare(rate_, 0.0f);  // Off: the strip oversampler is outside
     }
     focus_.prepare(rate_);
+    channel4_.prepare(rate_);
     fadeStep_ = 1.0f / std::max(1.0f, 0.010f * rate_);
     active_ = -1;
     prev_ = -1;
@@ -48,6 +51,7 @@ public:
       engines_[i].reset();
     }
     focus_.reset();
+    channel4_.reset();
     prev_ = -1;
     fade_ = 1.0f;
     grMax_ = 0.0f;
@@ -71,6 +75,7 @@ public:
       engines_[i].setControls(makeSuiteControls(s, i));
     }
     focus_.setControls(makeFocusControls(s));
+    channel4_.setControls(makeChannel4Controls(s));
   }
 
   // Processes one block.  scReady is true only when the host side-chain key
@@ -168,16 +173,41 @@ private:
     return f;
   }
 
+  static hdsp::modules::Channel4CompControls makeChannel4Controls(
+      const Shared& s) noexcept {
+    hdsp::modules::Channel4CompControls c;
+    c.ratio = static_cast<float>(s.get(P_C4C_RATIO));
+    c.threshold = static_cast<float>(s.get(P_C4C_THRESHOLD));
+    c.release = static_cast<float>(s.get(P_C4C_RELEASE));
+    c.fastAttack = s.get(P_C4C_FAST) > 0.5;
+    c.autoRelease = s.get(P_C4C_REL) > 0.5;
+    c.enabled = s.get(P_COMP_IN) > 0.5;
+    c.makeup = 0.5f;  // no make-up on the console channel compressor
+    return c;
+  }
+
   void resetModel(int model) noexcept {
-    if (model >= 10) {
+    if (model >= 11) {
+      channel4_.reset();
+    } else if (model == 10) {
       focus_.reset();
-    } else if (engines_) {
+    } else if (engines_ && model >= 0) {
       engines_[model].reset();
     }
   }
 
   void processModel(int model, float* l, float* r, int n, const float* scL,
                     const float* scR) noexcept {
+    if (model >= 11) {
+      // Channel 4 Comp: console channel VCA compressor (no sidechain, no
+      // make-up; COMP IN bypass is handled inside the module).
+      float gr = 0.0f;
+      for (int i = 0; i < n; ++i) {
+        gr = std::max(gr, channel4_.process(l[i], r[i]));
+      }
+      grMax_ = std::max(grMax_, gr);
+      return;
+    }
     if (model >= 10) {
       if (!compIn_) {
         return;
@@ -199,6 +229,7 @@ private:
   bool compIn_ = true;
   std::unique_ptr<comp::Engine[]> engines_;
   FocusComp focus_;
+  hdsp::modules::Channel4Comp channel4_;
   int active_ = -1;
   int prev_ = -1;
   float fade_ = 1.0f;

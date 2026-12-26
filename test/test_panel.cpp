@@ -83,24 +83,50 @@ int main(int argc, char** argv) {
 
   // --- COMPRESSOR module: ratio selector, AUTO toggle, GATE at bottom ---
   const double ratioBefore = s.get(P_COMP_RATIO);
-  CHECK(panel.mouseDown(s, state, 335.0, 225.0, 1), "grab comp ratio knob");
-  CHECK(panel.mouseMove(s, state, 335.0, 185.0), "drag comp ratio knob");
+  CHECK(panel.mouseDown(s, state, 335.0, 295.0, 1), "grab comp ratio knob");
+  CHECK(panel.mouseMove(s, state, 335.0, 255.0), "drag comp ratio knob");
   CHECK(panel.mouseUp(state), "release comp ratio knob");
   CHECK(std::fabs(s.get(P_COMP_RATIO) - ratioBefore) > 0.5,
         "comp ratio stepped");
   CHECK(s.get(P_COMP_AUTO) < 0.5, "comp auto starts off");
-  CHECK(panel.mouseDown(s, state, 306.0, 396.0, 1), "click comp auto");
+  CHECK(panel.mouseDown(s, state, 306.0, 444.0, 1), "click comp auto");
   CHECK(s.get(P_COMP_AUTO) > 0.5, "comp auto toggled on");
 
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 1, "gate starts Gate");
-  CHECK(panel.mouseDown(s, state, 420.0, 620.0, 1), "grab gate mode knob");
-  CHECK(panel.mouseMove(s, state, 420.0, 585.0), "drag gate mode knob");
+  CHECK(panel.mouseDown(s, state, 421.0, 645.0, 1), "grab gate mode knob");
+  CHECK(panel.mouseMove(s, state, 421.0, 610.0), "drag gate mode knob");
   CHECK(panel.mouseUp(state), "release gate mode knob");
   CHECK(static_cast<int>(s.get(P_GATE_MODE) + 0.5) == 2,
         "gate mode stepped to Ducker");
   CHECK(s.get(P_GATE_IN) < 0.5, "gate starts off");
-  CHECK(panel.mouseDown(s, state, 306.0, 600.0, 1), "click gate in");
+  CHECK(panel.mouseDown(s, state, 306.0, 615.0, 1), "click gate in");
   CHECK(s.get(P_GATE_IN) > 0.5, "gate toggled on");
+
+  // --- Channel 4 Comp (index 11): reference-style layout + controls -----
+  CHECK(panel.mouseDown(s, state, 360.0, 135.0, 1), "open comp picker");
+  CHECK(state.openPicker == 1, "comp sheet open");
+  panel.draw(cr, s, state);
+  // Comp sheet: y 96, header 44, row height 36 -> index 11 centre.
+  const double c4RowY = 96.0 + 44.0 + 11.0 * 36.0 + 18.0;
+  CHECK(panel.mouseDown(s, state, 420.0, c4RowY, 1), "click Channel 4 Comp");
+  CHECK(s.compModel() == 11, "comp model is Channel 4 Comp");
+  panel.draw(cr, s, state);
+  const double c4Ratio = s.get(P_C4C_RATIO);
+  CHECK(panel.mouseDown(s, state, 301.0, 230.0, 1), "grab Channel 4 Ratio");
+  CHECK(panel.mouseMove(s, state, 301.0, 190.0), "drag Channel 4 Ratio");
+  CHECK(panel.mouseUp(state), "release Channel 4 Ratio");
+  CHECK(s.get(P_C4C_RATIO) > c4Ratio + 0.1, "Channel 4 Ratio raised");
+  CHECK(s.get(P_C4C_FAST) < 0.5, "Fast Atk starts off");
+  CHECK(panel.mouseDown(s, state, 405.0, 291.0, 1), "click Fast Atk");
+  CHECK(s.get(P_C4C_FAST) > 0.5, "Fast Atk on");
+  CHECK(s.get(P_C4C_REL) < 0.5, "REL starts off");
+  CHECK(panel.mouseDown(s, state, 300.0, 388.0, 1), "click REL");
+  CHECK(s.get(P_C4C_REL) > 0.5, "REL on");
+  CHECK(s.get(P_COMP_IN) > 0.5, "comp in starts on");
+  CHECK(panel.mouseDown(s, state, 405.0, 388.0, 1), "click Channel 4 comp in");
+  CHECK(s.get(P_COMP_IN) < 0.5, "comp in toggled off");
+  CHECK(panel.mouseDown(s, state, 405.0, 388.0, 1), "click comp in again");
+  CHECK(s.get(P_COMP_IN) > 0.5, "comp in back on");
 
   // --- end strip: DYN POST + OUTPUT fader --------------------------------
   CHECK(s.get(P_DYN_POST) < 0.5, "dyn post starts off");

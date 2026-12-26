@@ -478,6 +478,9 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
     }
     blocks.push_back(kColourDeEssBlock);
   } else if (bay == 1) {
+    // COMP IN button at the top for every compressor model except Channel 4
+    // Comp, which carries it in its own reference-style layout.
+    if (model != 11) blocks.push_back(kCompInBlock);
     for (int b = 0; b < 5 && kCompBlocks[model][b].title; ++b) {
       blocks.push_back(kCompBlocks[model][b]);
     }
@@ -501,7 +504,10 @@ void Panel::layoutBay(const Shared& shared, int bay, const Rect& box) {
   const double bodyTop = box.y + 50.0;
   const double bodyBottom = box.y + box.h - 26.0;
   const double innerX = box.x + 10.0;
-  const double innerW = box.w - 20.0;
+  // Channel 4 Comp reserves a narrow column on the right for its GR LED
+  // ladder, as on the 500-series module reference.
+  const double ledW = (bay == 1 && model == 11) ? 26.0 : 0.0;
+  const double innerW = box.w - 20.0 - ledW;
   const bool faderMode = (bay == 2 && model == 0);  // API 560 graphic faders
 
   if (faderMode) {
@@ -846,6 +852,36 @@ void Panel::drawBay(cairo_t* cr, int bay, const Rect& box, const Shared& shared,
       setRgb(cr, mixc(sk.screw, rgb(0, 0, 0), 0.55));
       cairo_set_line_width(cr, 1.1);
       cairo_stroke(cr);
+    }
+  }
+
+  // Channel 4 Comp: GR LED ladder (20 / 14 / 10 / 6 / 3 dB) at the right,
+  // mirroring the 500-series channel dynamics module.
+  if (bay == 1 && model == 11) {
+    const float gr = shared.compGrDb.load(std::memory_order_relaxed);
+    const double lx = box.x + box.w - 30.0;
+    const double tx = box.x + box.w - 23.5;
+    const double y0 = box.y + 92.0;
+    const double dy = 36.0;
+    const double marks[5] = {20.0, 14.0, 10.0, 6.0, 3.0};
+    const Rgb cols[5] = {rgb(0.90, 0.22, 0.16), rgb(0.95, 0.36, 0.14),
+                         rgb(0.95, 0.74, 0.18), rgb(0.32, 0.80, 0.38),
+                         rgb(0.32, 0.80, 0.38)};
+    text(cr, impl_->font, lx + 1.5, y0 - 14.0, 6.6, sk.legendDim, "GR", 0);
+    for (int i = 0; i < 5; ++i) {
+      const double ly = y0 + i * dy;
+      const bool lit = gr >= marks[i] - 0.05;
+      cairo_new_path(cr);
+      cairo_arc(cr, lx, ly, 3.4, 0, 2 * kPi);
+      setRgb(cr, lit ? cols[i] : rgb(0.10, 0.11, 0.12));
+      cairo_fill_preserve(cr);
+      setRgb(cr, mixc(sk.bodyBottom, rgb(0, 0, 0), 0.5), 0.9);
+      cairo_set_line_width(cr, 1.0);
+      cairo_stroke(cr);
+      char lbl[8];
+      std::snprintf(lbl, sizeof(lbl), "%.0f", marks[i]);
+      text(cr, impl_->font, tx, ly + 2.4, 6.4, lit ? sk.legend : sk.legendDim,
+           lbl, 2);
     }
   }
 

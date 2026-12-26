@@ -190,6 +190,22 @@ Comp Suite, Focus, Patina and Suite Rack model sources.
   titles clipped to their section width, and picker pills showing just the
   model name at narrow widths.
 
+### Added — Channel 4 Comp
+
+- **Channel 4 Comp** is now a twelfth compressor model in Creative Channel
+  Suite (and a new module in Suite Rack), built on the new
+  `hearth-dsp` `Channel4Comp`: stereo-linked feed-forward console-channel VCA
+  with a soft knee, RMS-weighted detector, continuous 1:1..infinity:1 ratio,
+  +4..-26 dB threshold, 0.1..4 s release, program-dependent REL auto release
+  and FAST ATTK (3 ms versus 30 ms).  There is no make-up stage, as on the
+  console channel strip.
+- The bay has a dedicated charcoal 500-series face with grey metal knobs,
+  pale buttons and a five-LED GR ladder (20 / 14 / 10 / 6 / 3 dB), plus a
+  `COMP IN` toggle.
+- Parameters appended at indices 240..244 (`c4c_ratio`, `c4c_threshold`,
+  `c4c_release`, `c4c_fast`, `c4c_rel`), hidden unless comp model 11 is
+  selected; parameter total is now 245.
+
 ### Still to do
 
 - LV2 presets and LV2 state.

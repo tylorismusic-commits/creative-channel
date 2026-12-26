@@ -119,7 +119,7 @@ static void runEngine(Engine& e, Shared& s, Stereo& sig, int frames,
 
 // ---------------------------------------------------------------- params ---
 static void testParams() {
-  CHECK(P_COUNT == 240);
+  CHECK(P_COUNT == 245);
   CHECK(P_INPUT == 1 && P_EQ_IN == 8 && P_COMP_IN == 22 &&
         P_COMP_THRESHOLD == 23 && P_COMP_MAKEUP == 24 && P_OUTPUT == 34 &&
         P_BUS == 38);
@@ -179,6 +179,17 @@ static void testParams() {
       CHECK(!paramAppliesToPicks(p, 0, 0, 0));
     }
     CHECK(k4 == 15);
+  }
+  // Channel 4 Comp block: only visible for comp model 11.
+  {
+    int c4 = 0;
+    for (uint32_t p = P_C4C_BASE; p < P_COUNT; ++p) {
+      if (paramAppliesToPicks(p, 0, 11, 0)) ++c4;
+      for (int m = 0; m < 11; ++m) CHECK(!paramAppliesToPicks(p, 0, m, 0));
+    }
+    CHECK(c4 == 5);
+    CHECK(!paramAppliesToPicks(P_COMP_AUTO, 0, 11, 0));
+    CHECK(paramAppliesToPicks(P_COMP_IN, 0, 11, 0));
   }
 
   // Comp: model-specific visibility from the bay tables.
@@ -466,7 +477,7 @@ static void testEveryModelRuns() {
   // Each of the 35 models must run cleanly with its defaults when it is the
   // only active colour/comp/eq stage.
   const float osModes[3] = {0.0f, 1.0f, 2.0f};
-  for (int m = 0; m < 11; ++m) {
+  for (int m = 0; m < kCompModelCount; ++m) {
     for (int k = 0; k < 3; ++k) {
       Shared s;
       bypassEverything(s);
@@ -933,6 +944,83 @@ static void test4kEqParity() {
   }
 }
 
+// Channel 4 Comp: adapter parity against the hearth-dsp module and the
+// console-channel behaviour (soft knee, REL, FAST ATTK, no make-up).
+static void testChannel4Comp() {
+  struct Case {
+    double ratio, threshold, release, fast, rel;
+  };
+  // Threshold values chosen below the 330 Hz / 0.3 amplitude test tone
+  // (-13.5 dB RMS) so each case exercises compression.
+  const Case cases[] = {{0.75, 0.7, 0.5, 0, 0}, {1.0, 0.75, 0.2, 1, 0},
+                        {0.85, 0.65, 0.6, 0, 1}, {0.6, 0.9, 0.8, 1, 1}};
+  for (const Case& cs : cases) {
+    Shared s;
+    bypassEverything(s);
+    s.set(P_COMP_IN, 1);
+    s.set(P_COMP_MODEL, static_cast<double>(CompModel::Channel4Comp));
+    s.set(P_C4C_RATIO, cs.ratio);
+    s.set(P_C4C_THRESHOLD, cs.threshold);
+    s.set(P_C4C_RELEASE, cs.release);
+    s.set(P_C4C_FAST, cs.fast);
+    s.set(P_C4C_REL, cs.rel);
+
+    hdsp::modules::Channel4Comp ref;
+    ref.prepare(kRate);
+    hdsp::modules::Channel4CompControls rc;
+    rc.ratio = static_cast<float>(cs.ratio);
+    rc.threshold = static_cast<float>(cs.threshold);
+    rc.release = static_cast<float>(cs.release);
+    rc.fastAttack = cs.fast > 0.5;
+    rc.autoRelease = cs.rel > 0.5;
+    rc.enabled = true;
+    rc.makeup = 0.5f;
+    ref.setControls(rc);
+    Stereo refSig = sine(9600, 330.0f, 0.3f);
+    for (int i = 0; i < 9600; ++i) ref.process(refSig.l[static_cast<size_t>(i)],
+                                               refSig.r[static_cast<size_t>(i)]);
+
+    Engine e;
+    e.prepare(kRate);
+    Stereo mine = sine(9600, 330.0f, 0.3f);
+    Meters mm;
+    runEngine(e, s, mine, 9600, &mm);
+    CHECK(finiteAll(mine.l));
+    const float diff = maxAbsDiff(mine.l, refSig.l);
+    if (diff > 1e-6f) std::printf("Channel4Comp parity diff %.8f\n", diff);
+    CHECK(diff < 1e-6f);
+    CHECK(mm.compGrDb > 0.2f);
+  }
+  // COMP IN bypass is exact dry for Channel 4 Comp.
+  Shared dry;
+  bypassEverything(dry);
+  dry.set(P_COMP_MODEL, static_cast<double>(CompModel::Channel4Comp));
+  dry.set(P_COMP_IN, 0);
+  dry.set(P_C4C_RATIO, 1.0);
+  dry.set(P_C4C_THRESHOLD, 0.9);
+  Engine e;
+  e.prepare(kRate);
+  Stereo sig = sine(4800, 330.0f, 0.3f);
+  const Stereo ref = sig;
+  Meters m;
+  runEngine(e, dry, sig, 4800, &m);
+  CHECK(maxAbsDiff(sig.l, ref.l) < 1e-6f);
+
+  // Ratio at 1:1 gives no reduction even at a low threshold.
+  Shared unity;
+  bypassEverything(unity);
+  unity.set(P_COMP_IN, 1);
+  unity.set(P_COMP_MODEL, static_cast<double>(CompModel::Channel4Comp));
+  unity.set(P_C4C_RATIO, 0.0);
+  unity.set(P_C4C_THRESHOLD, 1.0);
+  Engine e2;
+  e2.prepare(kRate);
+  Stereo sig2 = sine(9600, 330.0f, 0.3f);
+  Meters m2;
+  runEngine(e2, unity, sig2, 9600, &m2);
+  CHECK(m2.compGrDb < 0.05f);
+}
+
 // -------------------------------------------------------------- presets ---
 static void testFactoryPresets() {
   CHECK(kFactoryPresetCount >= 12);
@@ -1016,6 +1104,7 @@ int main() {
   testPatinaParity();
   testFocusEqParity();
   test4kEqParity();
+  testChannel4Comp();
   testFactoryPresets();
   testStateRoundTrip();
   if (gFailures == 0) {

@@ -25,6 +25,7 @@ enum class CompModel : int {
   Red,
   Easy,
   Focus,
+  Channel4Comp,
   Count
 };
 
@@ -34,12 +35,12 @@ inline constexpr int kCompModelCount = static_cast<int>(CompModel::Count);
 // the Focus-derived model is "Channel Comp".
 inline constexpr const char* kCompModelNames[] = {
     "76Blue", "76Black", "2A", "3A", "Xpress", "VCA",
-    "Clean",  "Molot",   "Red", "Easy", "Channel Comp"};
+    "Clean",  "Molot",   "Red", "Easy", "Channel Comp", "Channel 4 Comp"};
 
 inline constexpr const char* kCompModelSources[] = {
     "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite",
     "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite", "Comp Suite",
-    "Focus Channel"};
+    "Focus Channel", "Channel 4"};
 
 inline constexpr const char* kCompModelNotes[] = {
     "Blue-stripe FET limiter",
@@ -52,7 +53,8 @@ inline constexpr const char* kCompModelNotes[] = {
     "Character compressor with saturation",
     "Class-A VCA, compression then limiting",
     "Drum character compressor",
-    "Continuous VCA / FET channel compressor"};
+    "Continuous VCA / FET channel compressor",
+    "Console channel VCA, soft knee, REL / FAST ATTK"};
 
 enum class EqModel : int {
   Api560 = 0,

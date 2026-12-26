@@ -215,9 +215,8 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
     L.sections.back().h = y - L.sections.back().y + boxPad;
     y = L.sections.back().y + L.sections.back().h + sectionGap;
   };
-  auto pills = [&](std::initializer_list<RowItem> items) {
+  auto pills = [&](std::vector<RowItem> all) {
     const double gap = clampd(W * 0.008, 1.0, 2.0);
-    std::vector<RowItem> all(items);
     size_t pos = 0;
     const size_t maxPerRow = list ? (W < 112.0 ? 1 : 2) : all.size();
     while (pos < all.size()) {
@@ -290,19 +289,27 @@ inline Layout buildLayout(double W, double viewH, const Shared& s) {
          knob(P_DEESS_FREQ, "Freq", 0)});
   endSection();
 
-  // 3. COMPRESSOR MODULE: picker, comp in + auto, comp model controls.
+  // 3. COMPRESSOR MODULE: picker, comp in (+ auto where it applies) and the
+  //    comp model's controls; toggle controls (Channel 4 Comp FAST ATK /
+  //    REL) render as pills like COMP IN.
   section("COMPRESSOR", 1);
   pills({picker(P_COMP_MODEL, "Comp", 1)});
-  pills({pill(P_COMP_IN, "Comp In", 1), pill(P_COMP_AUTO, "Auto", 1)});
   {
+    std::vector<RowItem> toggles;
+    toggles.push_back(pill(P_COMP_IN, "Comp In", 1));
+    if (comp != 11) toggles.push_back(pill(P_COMP_AUTO, "Auto", 1));
     std::vector<RowItem> k;
     const BayControls bc = kCompModelControlParams[comp];
     for (int i = 0; i < bc.count; ++i) {
-      if (bc.items[i].param == P_COMP_AUTO || bc.items[i].param == P_COMP_IN) {
-        continue;
+      const uint32_t p = bc.items[i].param;
+      if (p == P_COMP_AUTO || p == P_COMP_IN) continue;
+      if (isTogglePill(p)) {
+        toggles.push_back(pill(p, bc.items[i].label, 1));
+      } else {
+        k.push_back({p, bc.items[i].label, false, 1});
       }
-      k.push_back(knob(bc.items[i].param, bc.items[i].label, 1));
     }
+    pills(toggles);
     knobs(k);
   }
   endSection();

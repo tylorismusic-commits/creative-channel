@@ -182,6 +182,14 @@ enum ParamId : uint32_t {
   P_4K_HPF,
   P_4K_LPF,
   P_4K_TYPE,
+
+  // --- Channel 4 Comp (console channel VCA compressor, appended) ----------
+  P_C4C_BASE,
+  P_C4C_RATIO = P_C4C_BASE,
+  P_C4C_THRESHOLD,
+  P_C4C_RELEASE,
+  P_C4C_FAST,
+  P_C4C_REL,
   P_COUNT
 };
 
@@ -193,9 +201,12 @@ inline constexpr uint32_t kFrontCount = static_cast<uint32_t>(P_EQ_BASE);
 inline constexpr uint32_t kFocusEqCount = static_cast<uint32_t>(P_4K_HPF) -
                                           static_cast<uint32_t>(P_FEQ_BASE);
 inline constexpr uint32_t kEq4kExtraCount = 3;
+inline constexpr uint32_t kChannel4CompCount =
+    static_cast<uint32_t>(P_COUNT) - static_cast<uint32_t>(P_C4C_BASE);
 inline constexpr uint32_t kPeerPrefix = 128;  // Suite Control v6 parameter cap
 
-static_assert(P_COUNT == 240, "parameter table and enum must stay in sync");
+static_assert(P_COUNT == 245, "parameter table and enum must stay in sync");
+static_assert(kChannel4CompCount == 5, "Channel 4 Comp block is 5 params");
 static_assert(kFocusEqCount == 28, "Focus EQ block must cover 28 controls");
 static_assert(kFrontCount == 70, "front block must cover indices 0..69");
 static_assert(P_EQ_LAST == P_EQ_BASE + 95, "EQ block is 96 parameters");
@@ -241,7 +252,8 @@ inline constexpr const char* kColourLabels[] = {
     "Crush"};
 inline constexpr const char* kCompModelLabels[] = {
     "76Blue", "76Black", "2A", "3A", "Xpress", "VCA",
-    "Clean",  "Molot",   "Red", "Easy", "Channel Comp"};
+    "Clean",  "Molot",   "Red", "Easy", "Channel Comp",
+    "Channel 4 Comp"};
 inline constexpr const char* kEqModelLabels[] = {
     "Graphic 10", "Passive Program", "Suite 4kG", "Classic 3-Band",
     "AIR EQ", "Console 4-Band", "Stepped 3-Band", "Parallel Passive",
@@ -353,7 +365,7 @@ inline constexpr ParamSpec kFrontSpecs[kFrontCount] = {
      {}},
 
     // Appended after the contract.
-    {"comp_model", "Compressor", "Comp", 0.0, 10.0, 0.0, true, false, false,
+    {"comp_model", "Compressor", "Comp", 0.0, 11.0, 0.0, true, false, false,
      nullptr, labels(kCompModelLabels)},
     {"colour_in", "Colour In", "Colour", 0.0, 1.0, 1.0, true, false, true,
      nullptr, {}},
@@ -594,6 +606,19 @@ inline constexpr ParamSpec k4kSpecs[kEq4kExtraCount] = {
      labels(k4kTypeLabels)},
 };
 
+inline constexpr ParamSpec kC4cSpecs[kChannel4CompCount] = {
+    {"c4c_ratio", "Ratio", "Channel 4 Comp", 0.0, 1.0, 0.75, false, false,
+     false, nullptr, {}},
+    {"c4c_threshold", "Thresh", "Channel 4 Comp", 0.0, 1.0, 0.5, false, false,
+     false, "dB", {}},
+    {"c4c_release", "Release", "Channel 4 Comp", 0.0, 1.0, 0.5, false, false,
+     false, "ms", {}},
+    {"c4c_fast", "Fast Atk", "Channel 4 Comp", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+    {"c4c_rel", "REL", "Channel 4 Comp", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
+};
+
 inline constexpr const ParamSpec& spec(uint32_t id) noexcept {
   if (id < kFrontCount) {
     return kFrontSpecs[id];
@@ -607,7 +632,10 @@ inline constexpr const ParamSpec& spec(uint32_t id) noexcept {
   if (id < static_cast<uint32_t>(P_4K_HPF)) {
     return kFeqSpecs[id - static_cast<uint32_t>(P_FEQ_BASE)];
   }
-  return k4kSpecs[id - static_cast<uint32_t>(P_4K_HPF)];
+  if (id < static_cast<uint32_t>(P_C4C_BASE)) {
+    return k4kSpecs[id - static_cast<uint32_t>(P_4K_HPF)];
+  }
+  return kC4cSpecs[id - static_cast<uint32_t>(P_C4C_BASE)];
 }
 
 // --- bay control tables ----------------------------------------------------
@@ -696,11 +724,16 @@ inline constexpr BayControl kCompCtlFocus[] = {
     {P_COMP_MAKEUP, "Makeup"},       {P_COMP_FAST, "Fast"},
     {P_COMP_AUTO, "Auto"},           {P_COMP_TYPE, "Type"}};
 
-inline constexpr BayControls kCompModelControlParams[11] = {
+inline constexpr BayControl kCompCtlChannel4[] = {
+    {P_C4C_RATIO, "Ratio"},     {P_C4C_THRESHOLD, "Thresh"},
+    {P_C4C_RELEASE, "Release"}, {P_C4C_FAST, "Fast Atk"},
+    {P_C4C_REL, "REL"}};
+
+inline constexpr BayControls kCompModelControlParams[12] = {
     bay(kCompCtl76),     bay(kCompCtl76),  bay(kCompCtl2A),
     bay(kCompCtl3A),     bay(kCompCtlXpress), bay(kCompCtlVca),
     bay(kCompCtlClean),  bay(kCompCtlMolot), bay(kCompCtlRed),
-    bay(kCompCtlEasy),   bay(kCompCtlFocus)};
+    bay(kCompCtlEasy),   bay(kCompCtlFocus), bay(kCompCtlChannel4)};
 
 inline constexpr BayControl kColCtlPatina[] = {
     {P_COLOR_AMOUNT, "Drive"}, {P_COL_PAT_CHARACTER, "Character"},
@@ -780,7 +813,7 @@ inline int clampEqModel(int m) noexcept {
   return m < 0 ? 0 : (m > 9 ? 9 : m);
 }
 inline int clampCompModel(int m) noexcept {
-  return m < 0 ? 0 : (m > 10 ? 10 : m);
+  return m < 0 ? 0 : (m > 11 ? 11 : m);
 }
 inline int clampColourModel(int m) noexcept {
   return m < 0 ? 0 : (m > 15 ? 15 : m);
@@ -868,8 +901,14 @@ private:
 // inactive model keep their index and value but are hidden in the host and
 // editor.  The decision is derived from the same bay tables the editor uses.
 inline bool compParamApplies(uint32_t p, int compModel) noexcept {
-  if (p == P_COMP_MODEL || p == P_COMP_IN || p == P_COMP_AUTO) {
+  if (p == P_COMP_MODEL || p == P_COMP_IN) {
     return true;
+  }
+  if (p == P_COMP_AUTO) {
+    return compModel != 11;  // Channel 4 Comp has no auto make-up
+  }
+  if (compModel == 11) {
+    return false;  // its own controls are handled by paramAppliesToPicks
   }
   if (p == P_COMP_TYPE || p == P_COMP_FAST) {
     return compModel == 10;
@@ -906,7 +945,7 @@ inline bool compParamApplies(uint32_t p, int compModel) noexcept {
   // Membership in the active model's bay control list.
   const auto& list = kCompModelControlParams[compModel < 0
                                                  ? 0
-                                                 : (compModel > 10 ? 10
+                                                 : (compModel > 11 ? 11
                                                                    : compModel)];
   for (int i = 0; i < list.count; ++i) {
     if (list.items[i].param == p) {
@@ -925,8 +964,11 @@ inline bool paramAppliesToPicks(uint32_t p, int eqModel, int compModel,
   if (p >= P_FEQ_BASE && p < static_cast<uint32_t>(P_4K_HPF)) {
     return eq == 8;  // Focus EQ controls
   }
-  if (p >= static_cast<uint32_t>(P_4K_HPF) && p < P_COUNT) {
+  if (p >= static_cast<uint32_t>(P_4K_HPF) && p < static_cast<uint32_t>(P_C4C_BASE)) {
     return eq == 9;  // 4K EQ extra controls
+  }
+  if (p >= static_cast<uint32_t>(P_C4C_BASE) && p < P_COUNT) {
+    return clampCompModel(compModel) == 11;  // Channel 4 Comp controls
   }
   if (p >= P_EQ_BASE && p <= P_EQ_LAST) {
     if (eq >= 8) return false;  // Focus / 4K use their own parameter blocks
